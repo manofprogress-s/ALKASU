@@ -101,6 +101,8 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           <>
             {can(ctx.role, "routes") ? <Link href="/rota" className="inline-flex h-11 items-center rounded-xl border border-border bg-surface px-4">Rota</Link> : null}
             {ctx.role === "yonetici" ? <Link href="/siparisler/yonlendirmeler" className="inline-flex h-11 items-center rounded-xl border border-border bg-surface px-4">Yönlendirmeler</Link> : null}
+            {isDealer ? <Link href="/siparisler/hizli" className="inline-flex h-11 items-center rounded-xl bg-ok px-4 font-semibold text-white">Hızlı Sipariş Gir</Link> : null}
+            {!isDealer && !isCustomer ? <Link href="/siparisler/yeni?bayi=1" className="inline-flex h-11 items-center rounded-xl border border-brand bg-surface px-4 font-medium text-brand">Bayi Siparişi Gir</Link> : null}
             <Link href="/siparisler/yeni" className="inline-flex h-11 items-center rounded-xl bg-brand px-4 font-medium text-white">Yeni sipariş</Link>
           </>
         }
@@ -140,7 +142,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           ...(routeSorted ? [{ key: "r", label: "Sıra", hideOnMobile: true, render: (r: Row) => r.route_seq ?? "—" }] : []),
           { key: "no", label: "No", hideOnMobile: true, render: (r) => `#${r.no}` },
           ...(isCustomer || tur === "alim" ? [] : [{ key: "c", label: "Müşteri", hideOnMobile: true, render: (r: Row) => (
-            <span>{r.customers?.name ?? ""} {r.source === "online" ? <Badge>İnternet</Badge> : null}</span>
+            <span>{r.customers?.name ?? ""} {r.source === "online" ? <Badge>İnternet</Badge> : r.source === "bayi" ? <Badge tone="brand">Bayi girdi</Badge> : r.source === "bayi_adina" ? <Badge>Bayi adına</Badge> : null}</span>
           ) }]),
           {
             key: "d",

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, ClipboardList, PhoneCall, ShoppingCart, Store, Truck } from "lucide-react";
+import { AlertTriangle, ClipboardList, PhoneCall, ShoppingCart, Store, Truck, Mic } from "lucide-react";
 import { getContext } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { Alert, Card, PageHeader, Stat } from "@/components/ui/card";
@@ -93,8 +93,12 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               <Alert tone="warn">Merkezden onayınızı bekleyen {pendingReq.count} müşteri önerisi var. İncelemek için dokunun →</Alert>
             </Link>
           ) : null}
-          <Link href="/siparisler/yeni" className="flex items-center justify-center gap-3 rounded-2xl bg-brand p-5 text-lg font-semibold text-white shadow-sm active:scale-[0.99]">
-            <ClipboardList className="h-6 w-6" /> Yeni sipariş
+          {/* B-22: bayinin hızlı sipariş girişi (sesli komut destekli) */}
+          <Link href="/siparisler/hizli" className="flex items-center justify-center gap-3 rounded-2xl bg-ok p-6 text-xl font-bold text-white shadow-sm active:scale-[0.99]">
+            <Mic className="h-7 w-7" /> Hızlı Sipariş Gir
+          </Link>
+          <Link href="/siparisler/yeni" className="flex items-center justify-center gap-3 rounded-2xl border-2 border-brand bg-surface p-4 text-lg font-semibold text-brand shadow-sm active:scale-[0.99]">
+            <ClipboardList className="h-6 w-6" /> Yeni sipariş (ayrıntılı)
           </Link>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
             <Stat label="Cari bakiyem" value={formatTRY(d.balance)} hint={<Link href="/hesabim" className="text-brand">Ekstre →</Link>} tone={(d.balance ?? 0) > 0 ? "warn" : undefined} />

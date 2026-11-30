@@ -11,7 +11,7 @@ import { CustomerShop } from "@/components/shop/customer-shop";
 
 export const metadata = { title: "Yeni sipariş" };
 
-export default async function NewOrderPage({ searchParams }: { searchParams: Promise<{ musteri?: string }> }) {
+export default async function NewOrderPage({ searchParams }: { searchParams: Promise<{ musteri?: string; bayi?: string }> }) {
   const ctx = await requirePermission("orders");
   const sp = await searchParams;
   const supabase = await supabaseServer();
@@ -22,7 +22,7 @@ export default async function NewOrderPage({ searchParams }: { searchParams: Pro
     // Personel: tüm liste yüklenmez, arama sunucuda (M-28); yalnızca bağlantıyla gelen müşteri. Bayi/müşteri: RLS ile kendi listesi.
     loadOrderCustomers(supabase, ctx.businessId, isDealer || isCustomer ? undefined : sp.musteri && /^[0-9a-f-]{36}$/i.test(sp.musteri) ? [sp.musteri] : []),
     isDealer || isCustomer ? Promise.resolve([] as Assignee[]) : loadAssignees(supabase, ctx.businessId),
-    isDealer ? loadDealerNames(supabase, ctx.businessId) : Promise.resolve([] as Dealer[]),
+    isDealer || (sp.bayi && !isCustomer) ? loadDealerNames(supabase, ctx.businessId) : Promise.resolve([] as Dealer[]),
     isCustomer ? supabase.rpc("public_catalog").then((r) => toShopItems((r.data ?? []) as CatalogRow[])) : Promise.resolve([] as ShopItem[]),
   ]);
   const dealer = isDealer ? dealerOrderSetup(customers, dealers, ctx.customerId) : null;
@@ -37,10 +37,12 @@ export default async function NewOrderPage({ searchParams }: { searchParams: Pro
     const items = catalog.map((i) => ({ ...i, price: fixed.specialPrices[i.unitId] ?? i.price }));
     return <CustomerShop items={items} customerId={fixed.id} address={fixed.address} />;
   }
+  // B-21: yönetici/personel bayi adına sipariş (teslim eden bayi seçilir, kaynak 'bayi_adina')
+  const onBehalf = !!sp.bayi && !isDealer && !isCustomer;
   const backdate = await canBackdate();   // O-30: geçmiş tarihli sipariş (en fazla 14 gün)
   return (
     <div>
-      <PageHeader title="Yeni sipariş" />
+      <PageHeader title={onBehalf ? "Bayi siparişi gir" : "Yeni sipariş"} subtitle={onBehalf ? "Müşteri seçin ve siparişin hangi bayi adına girildiğini belirtin" : undefined} />
       <OrderForm
         products={products}
         customers={formCustomers}
@@ -49,6 +51,7 @@ export default async function NewOrderPage({ searchParams }: { searchParams: Pro
         fixedCustomer={fixed}
         dealerMode={dealer?.dealerMode}
         backdate={backdate}
+        onBehalfDealers={onBehalf ? dealers : undefined}
         isNew
       />
       {isCustomer ? (

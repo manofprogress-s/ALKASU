@@ -48,6 +48,7 @@ export function OrderForm({
   dealerMode,
   backdate,
   correction,
+  onBehalfDealers,
 }: {
   products: OrderProduct[];
   customers: OrderCustomer[];
@@ -62,6 +63,8 @@ export function OrderForm({
   backdate?: boolean;
   /** O-34: teslim edilmiş siparişi düzeltme — fiyatlar siparişteki gibi korunur, kayıt correct_delivered_order ile */
   correction?: boolean;
+  /** B-21: bayi adına sipariş — seçilecek bayiler */
+  onBehalfDealers?: { id: string; name: string }[];
 }) {
   const ctx = useAppContext();
   const router = useRouter();
@@ -69,6 +72,7 @@ export function OrderForm({
   const isDealer = ctx.role === "bayi" || ctx.role === "musteri"; // kendi adına sipariş veren: atama yok
   const canPrice = !isDealer; // O-20: personel özel fiyat verebilir (denetim kaydına yazılır)
   const [priceOpen, setPriceOpen] = useState<Set<string>>(new Set());
+  const [dealerFor, setDealerFor] = useState("");   // B-21
   const [id] = useState(() => initial?.id ?? crypto.randomUUID());
   const [customerId, setCustomerId] = useState<string | null>(fixedCustomer?.id ?? initial?.customerId ?? dealerMode?.me.id ?? null);
   const [deliverBy, setDeliverBy] = useState<string>("self");
@@ -193,7 +197,8 @@ export function OrderForm({
   const containers = priced.filter((l) => l.product?.deposit !== null && l.product?.deposit !== undefined).reduce((s, l) => s + l.qty * (l.unit?.factor ?? 1), 0);
 
   let validation: string | null = null;
-  if (!customer) validation = "Müşteri seçin";
+  if (onBehalfDealers && !dealerFor) validation = "Siparişin hangi bayi adına girildiğini seçin";
+  else if (!customer) validation = "Müşteri seçin";
   else if (priced.length === 0) validation = "Siparişe ürün ekleyin";
   else if (priced.some((l) => l.qty <= 0 || !Number.isInteger(l.qty))) validation = "Miktarlar pozitif tam sayı olmalı";
   else if (priced.some((l) => l.badPrice)) validation = "Özel fiyat geçersiz; örn. 72,50 yazın";
@@ -222,7 +227,8 @@ export function OrderForm({
         id,
         customer_id: customerId,
         delivery_date: deliveryDate,
-        assignee: isDealer ? null : assignee,
+        assignee: isDealer || onBehalfDealers ? null : assignee,
+        dealer_customer_id: onBehalfDealers ? dealerFor || null : undefined,
         deliver_by: dealerMode && isNew && !ownPurchase ? deliverBy : undefined,
         address,
         note,
@@ -424,7 +430,15 @@ export function OrderForm({
             <p className="-mt-1 text-xs text-warn">Geçmiş tarihli sipariş (en fazla 14 gün). Teslimatı da geçmiş tarihle kapatabilirsiniz.</p>
           ) : null}
           </>) : null}
-          {!isDealer && !correction ? (
+          {onBehalfDealers ? (
+            <Field label="Bayi (sipariş bu bayi adına girilir, bayi teslim eder)">
+              <Select value={dealerFor} onChange={(e) => setDealerFor(e.target.value)}>
+                <option value="">Bayi seçin</option>
+                {onBehalfDealers.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </Select>
+            </Field>
+          ) : null}
+          {!isDealer && !correction && !onBehalfDealers ? (
             <Field label="Teslim edecek kişi" hint="Siparişi yalnızca bu kişi veya yönetici kapatabilir">
               <Select value={assignee ?? ""} onChange={(e) => { setAssignee(e.target.value || null); setAssigneeTouched(true); }}>
                 <option value="">{customer?.defaultAssignee ? "Müşterinin varsayılan sorumlusu" : "Atanmadı"}</option>

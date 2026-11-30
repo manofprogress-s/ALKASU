@@ -183,7 +183,11 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               <div className="flex justify-between gap-2"><span className="text-muted">Sorumlu (teslim eden)</span><span>{dealerName ? <Badge tone="brand">Bayi: {dealerName}</Badge> : o.assignee ? names.get(o.assignee) ?? "—" : <Badge tone="warn">Atanmadı</Badge>}</span></div>
             ) : null}
             {o.dealer_note && (isStaff || isMyDelivery) ? <Alert tone="neutral">Bayi notu: {o.dealer_note}</Alert> : null}
-            <div className="flex justify-between gap-2"><span className="text-muted">Oluşturma</span><span>{formatDateTime(o.created_at)}</span></div>
+            <div className="flex justify-between gap-2"><span className="text-muted">Oluşturma</span><span>{formatDateTime(o.created_at)}{isStaff && o.created_by ? ` · ${names.get(o.created_by) ?? (o.source === "bayi" ? `Bayi${dealerName ? `: ${dealerName}` : ""}` : "—")}` : ""}</span></div>
+            {/* B-21: siparişin bayi tarafından mı, bayi adına merkezce mi girildiği */}
+            {o.source === "bayi" || o.source === "bayi_adina" ? (
+              <div className="flex justify-between gap-2"><span className="text-muted">Kaynak</span><span>{o.source === "bayi" ? <Badge tone="brand">Bayinin kendisi girdi</Badge> : <Badge>Merkez bayi adına girdi</Badge>}</span></div>
+            ) : null}
             {o.delivered_at ? (
               <div className="flex justify-between gap-2"><span className="text-muted">Teslim</span><span>{formatDateTime(o.delivered_at)}{o.delivered_by ? ` · ${names.get(o.delivered_by) ?? (dealerName ? `Bayi: ${dealerName}` : "")}` : ""}</span></div>
             ) : null}
