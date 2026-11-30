@@ -83,8 +83,8 @@ export function UsersPanel({ members, me, dealers }: { members: MemberRow[]; me:
               {(m.member_grants ?? []).map((g) => (
                 // Bitiş anı hariçtir (ör. 01.05.2027 00:00) → son geçerli gün bir saniye öncesi; geçerlilik veritabanında denetlenir
                 <span key={g.grant_key} className="block text-xs text-warn">
-                  Geçici yetki: {g.grant_key === "stok" ? "onaysız stok güncelleme" : g.grant_key === "gecmis_kayit" ? "geçmiş bakiye düzeltme" : g.grant_key}
-                  {" "}— {new Date(Date.parse(g.valid_until) - 1000).toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })} gün sonuna kadar
+                  {g.grant_key === "siparis_duzeltme" ? "Kişisel yetki: teslim edilmiş sipariş düzeltme" : `Geçici yetki: ${g.grant_key === "stok" ? "onaysız stok güncelleme" : g.grant_key === "gecmis_kayit" ? "geçmiş bakiye düzeltme" : g.grant_key}`}
+                  {" "}— {g.valid_until === "infinity" ? "süresiz" : `${new Date(Date.parse(g.valid_until) - 1000).toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })} gün sonuna kadar`}
                 </span>
               ))}
             </span>

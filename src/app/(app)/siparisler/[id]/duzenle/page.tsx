@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { requirePermission, canBackdate } from "@/lib/session";
+import { requirePermission, canBackdate, myGrants } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/card";
 import { OrderForm } from "@/components/orders/order-form";
@@ -19,7 +19,9 @@ export default async function EditOrderPage({ params }: { params: Promise<{ id: 
   const owner = (o.customers as unknown as { owner_dealer_id: string | null } | null)?.owner_dealer_id ?? null;
   const mine = o.customer_id === ctx.customerId || (ctx.role === "bayi" && !!ctx.customerId && owner === ctx.customerId);
   const deliveredByOther = !!o.dealer_customer_id && o.dealer_customer_id !== ctx.customerId;
-  if (!["acik", "onay_bekliyor"].includes(o.status) || (isSelf && (!mine || deliveredByOther))) {
+  // O-34: teslim edilmiş sipariş yalnızca yönetici veya kişisel "siparis_duzeltme" yetkisiyle düzeltilir
+  const correction = o.status === "teslim_edildi" && !isSelf && (ctx.role === "yonetici" || (await myGrants()).includes("siparis_duzeltme"));
+  if ((!["acik", "onay_bekliyor"].includes(o.status) && !correction) || (isSelf && (!mine || deliveredByOther))) {
     redirect(`/siparisler/${id}`);
   }
   const [products, customers, assignees, dealers] = await Promise.all([
@@ -35,7 +37,7 @@ export default async function EditOrderPage({ params }: { params: Promise<{ id: 
   const backdate = await canBackdate();   // O-30: geçmiş tarihli sipariş (en fazla 14 gün)
   return (
     <div>
-      <PageHeader title={`Sipariş #${o.no} düzenle`} />
+      <PageHeader title={correction ? `Sipariş #${o.no} düzelt (teslim edilmiş)` : `Sipariş #${o.no} düzenle`} />
       <OrderForm
         products={products}
         customers={dealer ? dealer.customers : isSelf ? [] : customers}
@@ -44,6 +46,7 @@ export default async function EditOrderPage({ params }: { params: Promise<{ id: 
         dealerMode={dealer?.dealerMode}
         backdate={backdate}
         isNew={false}
+        correction={correction}
         initial={{
           id: o.id,
           customerId: o.customer_id,

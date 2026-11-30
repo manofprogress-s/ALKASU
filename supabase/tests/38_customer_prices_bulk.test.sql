@@ -32,9 +32,10 @@ select test.throws($$select public.set_member_price_perm(test.mid(test.u_satis()
 select test.login(test.u_admin());
 select public.set_member_price_perm(test.mid(test.u_satis()), true);
 select test.login(test.u_satis());
-select test.eq(public.set_customer_prices(test.cust('M001'), jsonb_build_array(jsonb_build_object('unit_id', test.unit('DM-001', 'Damacana'), 'price', 75))), 1, 'Yetki verilen personel özel fiyat girer');
+select test.eq(public.set_customer_prices(test.cust('M001'), jsonb_build_array(jsonb_build_object('unit_id', test.unit('DM-001', 'Damacana'), 'price', 75))), 1, 'Yetki verilen personel özel fiyat girer (Y-13: onaya gider)');
 select public.set_customer_price(test.cust('M001'), test.unit('SU-005', 'Koli'), 125);
-select test.eq(test.cp(test.unit('SU-005', 'Koli')), 125.00::numeric, 'Tek fiyat kaydı');
+select test.eq(test.cp(test.unit('SU-005', 'Koli')), null::numeric, 'Y-13: personelin özel fiyatı onaya kadar yürürlüğe girmez');
+select test.ok((select count(*) from public.price_change_requests where customer_id = test.cust('M001') and status = 'bekliyor') = 2, 'Y-13: iki onay isteği oluştu');
 select test.login(test.u_depo());
 select test.throws($$select public.set_customer_prices(test.cust('M001'), '[]'::jsonb)$$, '%yetkiniz yok%', 'Depo personeli giremez');
 rollback;

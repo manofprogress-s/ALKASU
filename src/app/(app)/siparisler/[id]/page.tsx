@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { canBackdate, canPrice, requirePermission } from "@/lib/session";
+import { canBackdate, canPrice, myGrants, requirePermission } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { Alert, Badge, Card, PageHeader } from "@/components/ui/card";
 import { formatDate, formatDateTime, formatTRY } from "@/lib/format";
@@ -85,6 +85,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   // O-31..O-33: geriye dönük kayıt yetkilisi başkasının siparişini (teslim eden atanan kişi olarak) ve bayi siparişini bayi adına kapatır
   const backdate = isStaff ? await canBackdate() : false;
   const freeDeposit = isStaff ? await canPrice() : false;   // F-40
+  // O-34: teslim edilmiş siparişi düzeltme (yönetici veya kişisel yetki)
+  const canCorrect = isStaff && o.status === "teslim_edildi" && (ctx.role === "yonetici" || (await myGrants()).includes("siparis_duzeltme"));
   const canDeliver = o.status === "acik" && !o.dealer_customer_id && can(ctx.role, "deliver") && (ctx.role === "yonetici" || o.assignee === ctx.userId || backdate);
   const notTakenByOther = !o.dealer_customer_id || o.dealer_customer_id === ctx.customerId;
   const canEdit = open && (isStaff || (isMine && notTakenByOther));
@@ -130,6 +132,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         actions={
           canEdit ? (
             <Link href={`/siparisler/${o.id}/duzenle`} className="inline-flex h-11 items-center rounded-xl border border-border bg-surface px-4">Düzenle</Link>
+          ) : canCorrect ? (
+            <Link href={`/siparisler/${o.id}/duzenle`} className="inline-flex h-11 items-center rounded-xl border border-border bg-surface px-4">Düzelt</Link>
           ) : null
         }
       />

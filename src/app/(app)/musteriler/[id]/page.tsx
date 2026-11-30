@@ -16,6 +16,7 @@ import { toLatLng } from "@/lib/geo";
 import { ExportButton } from "@/components/reports/export-button";
 import { PrivacyCard, type PrivacyEvent } from "@/components/customers/privacy";
 import { OpeningBalance } from "@/components/customers/opening-balance";
+import { BalanceCorrect } from "@/components/customers/balance-correct";
 import { StatementTable, type StatementRow } from "@/components/customers/statement-table";
 import { BillingCard } from "@/components/invoices/billing-card";
 import { FieldHistory, type CallRow } from "@/components/customers/field-history";
@@ -109,6 +110,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
         canEdit={!c.owner_dealer_id}
         highlight={(await searchParams).fatura === "1"}
       />
+      {balanceEditor ? <BalanceCorrect customerId={c.id} current={Number(summary.balance)} /> : null}
       {balanceEditor ? <OpeningBalance customerId={c.id} current={opening} legacyDebt={c.legacy_debt === null ? null : Number(c.legacy_debt)} /> : null}
       <FieldHistory
         c={c}

@@ -8,6 +8,7 @@ import { Alert, Badge, Card } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/field";
 import { ChipBar, chipClass } from "@/components/ui/chips";
 import { useToast } from "@/components/ui/toast";
+import { useAppContext } from "@/components/shell/context";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { errorMessage } from "@/lib/errors";
 import { formatTRY, parseAmount } from "@/lib/format";
@@ -31,6 +32,7 @@ export function PriceEditor({ customer, prices, products, peers, canEdit }: {
   canEdit: boolean;
 }) {
   const router = useRouter();
+  const ctx = useAppContext();
   const toast = useToast();
   const [draft, setDraft] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(prices).map(([k, v]) => [k, fmt(v)])));
   const [q, setQ] = useState("");
@@ -102,7 +104,8 @@ export function PriceEditor({ customer, prices, products, peers, canEdit }: {
     const { data, error } = await supabaseBrowser().rpc("set_customer_prices", { p_customer: customer.id, p_items: changes });
     setBusy(null);
     if (error) return toast(errorMessage(error), "danger");
-    toast(`${data as number} özel fiyat kaydedildi`, "ok");
+    // Y-13: yönetici dışındakilerin özel fiyat değişikliği kurucu onayına gider
+    toast(ctx.role !== "yonetici" && (data as number) > 0 ? "Yaptığınız işlem Kurucu onayına gönderilmiştir." : `${data as number} özel fiyat kaydedildi`, "ok");
     setSel(new Set());
     router.refresh();
   }

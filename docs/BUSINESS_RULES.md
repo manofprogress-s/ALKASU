@@ -330,6 +330,9 @@
 - **Y-10** (30.11) **Geçici stok yetkisi:** kişiye özel ve bitiş tarihli; sahibi stok sayımını kurucu onayı beklemeden onaylayıp stoğa işler. Hüseyin: 30.04.2027 gün sonuna kadar.
 - **Y-11** (30.11) **Fiyat onayı:** yönetici olmayan ürün düzenleyici ürün ekleyebilir; satış fiyatı değişikliği kurucu (yönetici) onayına gider ve onaylanana kadar mevcut fiyat geçerlidir. Ekranda "Yaptığınız işlem Kurucu onayına gönderilmiştir." gösterilir. Onay yeni fiyatı yürürlüğe koyar, ret mevcut fiyatı korur; aynı istek iki kez uygulanamaz.
 - **Y-12** (30.11) **Geçici geçmiş kayıt yetkisi:** kişiye özel ve bitiş tarihli; sahibi cari açılış bakiyesini ve müşteri kap bakiyesini düzeltebilir. Düzeltme yeni satır olarak eklenir, eski/yeni değer işlem geçmişinde saklanır. Hüseyin: 30.04.2027 gün sonuna kadar.
+- **Y-12a** (30.11) Geçici geçmiş kayıt yetkisi müşterinin **güncel bakiyesini** de düzeltir (bugünkü borç verilen tutara getirilir; fark "Bakiye düzeltmesi" satırı).
+- **Y-13** (30.11) **Firmaya özel fiyat onayı:** yönetici dışındakilerin özel fiyat değişikliği kurucu onayına gider; onaylanana kadar mevcut özel fiyat geçerlidir.
+- **O-34** (30.11) **Teslim edilmiş sipariş düzeltme:** yönetici ve kişisel yetki verilen personel (Hüseyin) teslim edilmiş veya bayi adına kapatılmış siparişin ürün, miktar, fiyat, müşteri, adres ve notunu düzeltebilir. Faturası kesilmişse önce fatura iptal edilmelidir. Teslimde alınan nakit/POS aynen kalır; yalnızca tutar farkı cariye yansır; stok ve kap bakiyesi düzeltilir. Teslim zamanı değişmez. Her düzeltme eski/yeni değerle işlem geçmişine yazılır.
 
 ## 29. Giderler ve gelir-gider raporu (22.10.2026)
 

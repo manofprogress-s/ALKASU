@@ -47,6 +47,7 @@ export function OrderForm({
   isNew,
   dealerMode,
   backdate,
+  correction,
 }: {
   products: OrderProduct[];
   customers: OrderCustomer[];
@@ -59,6 +60,8 @@ export function OrderForm({
   dealerMode?: { me: OrderCustomer; dealers: Dealer[] };
   /** O-30: geriye dönük kayıt yetkisi (en fazla 14 gün geriye) */
   backdate?: boolean;
+  /** O-34: teslim edilmiş siparişi düzeltme — fiyatlar siparişteki gibi korunur, kayıt correct_delivered_order ile */
+  correction?: boolean;
 }) {
   const ctx = useAppContext();
   const router = useRouter();
@@ -88,7 +91,8 @@ export function OrderForm({
         const u = products.find((p) => p.id === i.productId)?.units.find((x) => x.id === i.unitId);
         const lp = u ? priceFor(u, startList, startCustomer?.specialPrices) : null;
         // Yöneticinin daha önce elle verdiği fiyat korunur
-        const manual = ctx.role !== "bayi" && ctx.role !== "musteri" && i.unitPrice !== null && i.unitPrice !== lp ? String(i.unitPrice).replace(".", ",") : "";
+        // O-34: düzeltmede siparişin fiyatı aynen korunur (liste fiyatı sonradan değişmiş olabilir)
+        const manual = ctx.role !== "bayi" && ctx.role !== "musteri" && i.unitPrice !== null && (correction || i.unitPrice !== lp) ? String(i.unitPrice).replace(".", ",") : "";
         return { key: crypto.randomUUID(), productId: i.productId, unitId: i.unitId, qty: i.qty, manualPrice: manual };
       }) ?? []
     );
@@ -188,6 +192,18 @@ export function OrderForm({
     if (validation) return setError(validation);
     setSaving(true);
     setError(null);
+    if (correction) {
+      const { error } = await supabaseBrowser().rpc("correct_delivered_order", {
+        p_order: id,
+        p: { customer_id: customerId, address, note, items: priced.map((l) => ({ unit_id: l.unitId, qty: l.qty, unit_price: l.price })) },
+      });
+      setSaving(false);
+      if (error) return setError(errorMessage(error));
+      toast("Sipariş düzeltildi; fark müşterinin carisine yansıdı", "ok");
+      router.push(`/siparisler/${id}`);
+      router.refresh();
+      return;
+    }
     const { data, error } = await supabaseBrowser().rpc("save_order", {
       p_business: ctx.businessId,
       p: {
@@ -379,13 +395,18 @@ export function OrderForm({
 
       <div className="space-y-4">
         <Card className="space-y-3">
+          {correction ? (
+            <Alert tone="warn">Teslim edilmiş sipariş düzeltmesi: ürün, miktar ve fiyatı değiştirebilirsiniz. Teslimde alınan nakit/POS tahsilatı aynen kalır; yalnızca tutar farkı müşterinin carisine yansır, stok ve kap bakiyesi buna göre düzelir. Faturası kesilmiş sipariş düzeltilemez.</Alert>
+          ) : null}
+          {!correction ? (<>
           <Field label="Teslim tarihi">
             <Input type="date" min={backdate && !isDealer ? addDaysISO(todayISO(), -14) : todayISO()} value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} />
           </Field>
           {deliveryDate < todayISO() ? (
             <p className="-mt-1 text-xs text-warn">Geçmiş tarihli sipariş (en fazla 14 gün). Teslimatı da geçmiş tarihle kapatabilirsiniz.</p>
           ) : null}
-          {!isDealer ? (
+          </>) : null}
+          {!isDealer && !correction ? (
             <Field label="Teslim edecek kişi" hint="Siparişi yalnızca bu kişi veya yönetici kapatabilir">
               <Select value={assignee ?? ""} onChange={(e) => { setAssignee(e.target.value || null); setAssigneeTouched(true); }}>
                 <option value="">{customer?.defaultAssignee ? "Müşterinin varsayılan sorumlusu" : "Atanmadı"}</option>
@@ -401,7 +422,7 @@ export function OrderForm({
           {containers > 0 ? <div className="text-xs text-muted">{containers} depozitolu kap · depozito teslimatta alınan boşa göre hesaplanır</div> : null}
           {error ? <Alert>{error}</Alert> : null}
           <Button size="lg" className="w-full" loading={saving} disabled={!!validation} onClick={() => void save()}>
-            {isNew ? (needsApproval ? "Onaya gönder" : "Siparişi kaydet") : "Siparişi güncelle"}
+            {correction ? "Düzeltmeyi kaydet" : isNew ? (needsApproval ? "Onaya gönder" : "Siparişi kaydet") : "Siparişi güncelle"}
           </Button>
           {validation ? <div className="text-center text-xs text-muted">{validation}</div> : null}
         </Card>
