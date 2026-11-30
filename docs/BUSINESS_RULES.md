@@ -334,6 +334,7 @@
 - **Y-12a** (30.11) Geçici geçmiş kayıt yetkisi müşterinin **güncel bakiyesini** de düzeltir (bugünkü borç verilen tutara getirilir; fark "Bakiye düzeltmesi" satırı).
 - **Y-13** (30.11) **Firmaya özel fiyat onayı:** yönetici dışındakilerin özel fiyat değişikliği kurucu onayına gider; onaylanana kadar mevcut özel fiyat geçerlidir.
 - **O-34** (30.11) **Teslim edilmiş sipariş düzeltme:** yönetici ve kişisel yetki verilen personel (Hüseyin) teslim edilmiş veya bayi adına kapatılmış siparişin ürün, miktar, fiyat, müşteri, adres ve notunu düzeltebilir. Faturası kesilmişse önce fatura iptal edilmelidir. Teslimde alınan nakit/POS aynen kalır; yalnızca tutar farkı cariye yansır; stok ve kap bakiyesi düzeltilir. Teslim zamanı değişmez. Her düzeltme eski/yeni değerle işlem geçmişine yazılır.
+- **O-35** (30.11) **Fiyatsız ürün siparişte:** personelin sipariş ekranında stoktaki tüm aktif ürünler görünür; fiyatı tanımlı olmayan ürün "Fiyat girilecek" kartıyla listelenir, eklenince birim fiyat kutusu açılır ve fiyat yazılmadan sipariş kaydedilmez. Elle girilen fiyat işlem geçmişine özel fiyat olarak yazılır. Bayi ve ev müşterisi ekranında fiyatsız ürün görünmez.
 - **F-43** (30.11) **Marka ve kategori:** ürün ekleme ekranından seçilir veya aynı ekranda yeni eklenir. Yönetici ve ürün düzenleme yetkilisi ekleyebilir; aynı ad (büyük/küçük harf ve boşluk farkı gözetilmez) ikinci kez açılmaz, mevcut olan seçilir. Mevcut markayı/kategoriyi yeniden adlandırma yöneticidedir.
 
 ## 29. Giderler ve gelir-gider raporu (22.10.2026)

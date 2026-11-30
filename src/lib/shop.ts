@@ -25,6 +25,8 @@ export interface ShopItem {
   /** Personel ekranında kartın altındaki küçük bilgi (ör. stok) (W-13) */
   note?: string;
   noteDanger?: boolean;
+  /** O-35: fiyatı tanımlı olmayan ürün (personel siparişinde fiyat elle girilir); price 0 gösterilmez */
+  noPrice?: boolean;
 }
 
 export interface CatalogRow {

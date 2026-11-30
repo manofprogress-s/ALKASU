@@ -21,6 +21,12 @@ describe("personel kataloğu (W-13)", () => {
     const items = staffItems(products, (u) => u.price);
     expect(items.map((i) => i.unitId)).toEqual(["GP-05-k", "GP-05-a", "FS-15-p"]);
   });
+  it("O-35: personelde fiyatı hiç olmayan ürünün temel birimi 'fiyat girilecek' kartı olur", () => {
+    const items = staffItems(products, (u) => u.price, undefined, true);
+    expect(items.map((i) => i.unitId)).toEqual(["GP-05-k", "GP-05-a", "FS-15-p", "PM-1-a"]);
+    expect(items.find((i) => i.unitId === "PM-1-a")?.noPrice).toBe(true);
+    expect(items.find((i) => i.unitId === "GP-05-k")?.noPrice).toBe(false);
+  });
   it("fiyat müşterinin listesine göre (bayi), özel fiyat önce", () => {
     const items = staffItems(products, (u) => priceFor(u, "bayi", { "GP-05-a": 5 }));
     expect(items.find((i) => i.unitId === "GP-05-k")!.price).toBe(100);

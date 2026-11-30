@@ -140,7 +140,8 @@ export function OrderForm({
   const items = useMemo(() => staffItems(products, (u) => priceFor(u, list, special),
     (p, u) => (p.stock === undefined ? null : p.stock <= 0
       ? { text: "Stokta yok", danger: true }
-      : { text: `Stokta ${Math.floor(p.stock / u.factor)} ${u.name.toLocaleLowerCase("tr-TR")}`, danger: p.stock < u.factor })), [products, list, special]);
+      : { text: `Stokta ${Math.floor(p.stock / u.factor)} ${u.name.toLocaleLowerCase("tr-TR")}`, danger: p.stock < u.factor }),
+    canPrice), [products, list, special, canPrice]);   // O-35: personel fiyatsız ürünü de görür, fiyatı elle girer
   /** Ürünün siparişteki toplam ihtiyacı (temel birim) */
   const needOf = (productId: string, ls: Line[]) => ls.filter((l) => l.productId === productId)
     .reduce((s, l) => s + l.qty * (products.find((p) => p.id === productId)?.units.find((u) => u.id === l.unitId)?.factor ?? 1), 0);
@@ -196,7 +197,7 @@ export function OrderForm({
   else if (priced.length === 0) validation = "Siparişe ürün ekleyin";
   else if (priced.some((l) => l.qty <= 0 || !Number.isInteger(l.qty))) validation = "Miktarlar pozitif tam sayı olmalı";
   else if (priced.some((l) => l.badPrice)) validation = "Özel fiyat geçersiz; örn. 72,50 yazın";
-  else if (priced.some((l) => l.price === null)) validation = "Fiyatı tanımlı olmayan ürün var";
+  else if (priced.some((l) => l.price === null)) validation = `Fiyatı tanımlı olmayan ürüne fiyat yazın: ${priced.find((l) => l.price === null)?.product?.name ?? ""}`;
   else if (priced.some((l) => l.price !== null && l.price < 0)) validation = "Fiyat negatif olamaz";
 
   async function save() {
@@ -360,7 +361,7 @@ export function OrderForm({
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Select className="h-10 w-36" value={l.unitId} onChange={(e) => update(l.key, { unitId: e.target.value, manualPrice: "" })}>
-                  {(l.product?.units ?? []).filter((u) => priceFor(u, list, special) !== null || u.id === l.unitId).map((u) => (
+                  {(l.product?.units ?? []).filter((u) => canPrice || priceFor(u, list, special) !== null || u.id === l.unitId).map((u) => (
                     <option key={u.id} value={u.id}>{u.name}{u.factor > 1 ? ` (${u.factor})` : ""}</option>
                   ))}
                 </Select>
@@ -374,22 +375,23 @@ export function OrderForm({
                   />
                   <Button variant="secondary" size="icon" aria-label="Artır" onClick={() => update(l.key, { qty: l.qty + 1 })}><Plus className="h-4 w-4" /></Button>
                 </div>
-                {canPrice && (l.manualPrice !== "" || priceOpen.has(l.key)) ? (
+                {canPrice && (l.manualPrice !== "" || priceOpen.has(l.key) || l.listPrice === null) ? (
                   <span className="flex flex-wrap items-center gap-1">
                     <Input
                       inputMode="decimal"
                       autoFocus={priceOpen.has(l.key) && l.manualPrice === ""}
-                      className={`num h-10 w-28 text-right ${l.badPrice ? "border-danger" : ""}`}
+                      className={`num h-10 w-28 text-right ${l.badPrice || (l.listPrice === null && l.manualPrice.trim() === "") ? "border-danger" : ""}`}
                       placeholder={l.listPrice !== null ? String(l.listPrice).replace(".", ",") : "Fiyat"}
                       value={l.manualPrice}
                       onChange={(e) => update(l.key, { manualPrice: e.target.value })}
                       aria-label="Özel birim fiyat"
                     />
                     <span className="text-xs text-muted">₺ / {l.unit?.name}</span>
+                    {l.listPrice === null ? <span className="text-xs text-warn">Bu ürünün fiyatı tanımlı değil; birim fiyatı yazın</span> : (
                     <Button variant="ghost" size="sm" onClick={() => {
                       update(l.key, { manualPrice: "" });
                       setPriceOpen((x) => { const n = new Set(x); n.delete(l.key); return n; });
-                    }}>Liste fiyatı</Button>
+                    }}>Liste fiyatı</Button>)}
                   </span>
                 ) : canPrice ? (
                   <span className="flex items-center gap-2">

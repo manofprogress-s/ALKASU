@@ -125,7 +125,7 @@ function ItemCard({ item, n, onStep, edit, plain, compact, dense }: { item: Shop
       <ItemImage item={item} className={`pointer-events-none w-full ${dense ? "h-14" : compact ? "h-20" : "h-28"}`} />
       <div className={dense ? "mt-1 line-clamp-2 min-h-[2.25rem] text-sm font-semibold leading-tight" : "mt-1.5 line-clamp-2 min-h-[2.5rem] text-[15px] font-semibold leading-tight"}>{name}</div>
       <div className="mt-0.5 text-xs text-muted">{unitLabel(item)}</div>
-      <div className={`num mt-0.5 font-semibold text-text ${item.note ? "" : dense ? "mb-1" : "mb-2"}`}>{formatTRY(item.price)}</div>
+      <div className={`num mt-0.5 font-semibold text-text ${item.note ? "" : dense ? "mb-1" : "mb-2"}`}>{item.noPrice ? <span className="text-sm text-warn">Fiyat girilecek</span> : formatTRY(item.price)}</div>
       {item.note ? <div className={`num mb-2 text-[11px] ${item.noteDanger ? "font-medium text-danger" : "text-muted"}`}>{item.note}</div> : null}
       <div className="mt-auto">
         {plain ? null : edit ? (

@@ -53,12 +53,17 @@ export function staffItems<P extends StaffProduct>(
   products: P[],
   price: (u: CatalogUnit) => number | null,
   note?: (p: P, u: CatalogUnit) => { text: string; danger?: boolean } | null,
+  /** O-35: hiç fiyatı olmayan ürünün temel birimi de kart olur (fiyat siparişte elle girilir) */
+  unpriced?: boolean,
 ): ShopItem[] {
   const out: ShopItem[] = [];
   for (const p of products) {
+    const anyPriced = p.units.some((u) => price(u) !== null);
+    const fallback = unpriced && !anyPriced ? (p.units.find((u) => u.isBase) ?? p.units[0]) : undefined;
     for (const u of p.units) {
-      const pr = price(u);
-      if (pr === null) continue;
+      const pr0 = price(u);
+      if (pr0 === null && u !== fallback) continue;
+      const pr = pr0 ?? 0;
       const l = u.layout;
       const n = note?.(p, u) ?? null;
       out.push({
@@ -81,6 +86,7 @@ export function staffItems<P extends StaffProduct>(
         topRank: l?.topRank ?? null,
         note: n?.text,
         noteDanger: n?.danger,
+        noPrice: pr0 === null,
       });
     }
   }
