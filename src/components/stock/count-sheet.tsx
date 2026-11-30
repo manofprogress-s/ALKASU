@@ -53,8 +53,10 @@ function DiffReport({ lines }: { lines: CountDiffLine[] }) {
 }
 
 /** Birim karışık giriş: ör. 3 koli + 5 şişe → temel birime çevrilir. Akış: sayılıyor → onaya gönder → 2 yönetici onayı → stoğa işlenir. */
-export function CountSheet({ countId, countNo, status, lines, isAdmin, decidedText, approval }: {
+export function CountSheet({ countId, countNo, status, lines, isAdmin, decidedText, approval, canSelfApprove }: {
   countId: string; countNo: number; status: string; lines: CountLine[]; isAdmin: boolean; decidedText?: string | null; approval: CountApprovalInfo;
+  /** Y-10: geçici stok yetkisi — kurucu onayı beklemeden onaylayıp stoğa işler */
+  canSelfApprove?: boolean;
 }) {
   const ctx = useAppContext();
   const { call, busy } = useRpc();
@@ -181,6 +183,11 @@ export function CountSheet({ countId, countNo, status, lines, isAdmin, decidedTe
               </Button>
               <Button variant="secondary" onClick={() => setReopenOpen(true)}><Undo2 className="h-4 w-4" /> Düzeltme için geri gönder</Button>
               <Button variant="ghost" onClick={() => setCancelOpen(true)}>İptal</Button>
+            </div>
+          ) : canSelfApprove ? (
+            <div className="space-y-2 border-t border-border pt-3">
+              <p className="text-xs text-muted">Geçici stok yetkiniz var: onayınızla farklar kurucu onayı beklemeden stoğa işlenir.</p>
+              <Button variant="ok" className="w-full" loading={busy} onClick={() => setApproveOpen(true)}>Onayla ve stoğa işle</Button>
             </div>
           ) : null}
         </Card>

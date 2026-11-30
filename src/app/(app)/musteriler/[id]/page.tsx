@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { canPrice, requirePermission } from "@/lib/session";
+import { canPrice, requirePermission, myGrants } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { Card, PageHeader, Stat } from "@/components/ui/card";
 import { formatDateTime, formatTRY } from "@/lib/format";
@@ -35,7 +35,9 @@ export default async function CustomerPage({ params, searchParams }: { params: P
       </div>
     );
   }
-  const priceEditor = await canPrice();   // F-39: özel fiyat yetkisi
+  const [priceEditor, grants] = await Promise.all([canPrice(), myGrants()]);   // F-39: özel fiyat yetkisi
+  // Y-12: geçmiş bakiye (açılış, kap) — yönetici veya geçici "gecmis_kayit" yetkisi
+  const balanceEditor = ctx.role === "yonetici" || grants.includes("gecmis_kayit");
   // Tek dalga: tüm okumalar paralel (hız adımı 4)
   const [{ data: c }, { data: sum }, { data: st }, { data: pays }, { data: depProducts }, { data: cprices }, products, { data: pev }, assignees, { data: calls }, opening, { data: cdeps }] = await Promise.all([
     supabase.from("customers").select("*").eq("id", id).maybeSingle(),
@@ -48,7 +50,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
     supabase.from("privacy_events").select("kind, channel, notice_version, created_at").eq("customer_id", id).order("created_at", { ascending: false }).limit(50),
     loadAssigneeOptions(),
     supabase.from("customer_calls").select("called_at, outcome, note, next_call_on, user_id").eq("customer_id", id).order("called_at", { ascending: false }).limit(10),
-    ctx.role === "yonetici" && id !== "yeni" ? supabase.rpc("opening_balance", { p_customer: id }).then((r) => Number(r.data ?? 0)) : Promise.resolve(0),
+    balanceEditor && id !== "yeni" ? supabase.rpc("opening_balance", { p_customer: id }).then((r) => Number(r.data ?? 0)) : Promise.resolve(0),
     supabase.from("customer_deposits").select("product_id, amount").eq("customer_id", id),
   ]);
   if (!c) notFound();
@@ -107,7 +109,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
         canEdit={!c.owner_dealer_id}
         highlight={(await searchParams).fatura === "1"}
       />
-      {ctx.role === "yonetici" ? <OpeningBalance customerId={c.id} current={opening} legacyDebt={c.legacy_debt === null ? null : Number(c.legacy_debt)} /> : null}
+      {balanceEditor ? <OpeningBalance customerId={c.id} current={opening} legacyDebt={c.legacy_debt === null ? null : Number(c.legacy_debt)} /> : null}
       <FieldHistory
         c={c}
         isAdmin={ctx.role === "yonetici"}
@@ -125,7 +127,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
           canEditDeposit={ctx.role === "yonetici"}
         />
       ) : null}
-      {ctx.role === "yonetici" ? (
+      {balanceEditor ? (
         <ContainerAdjust
           customerId={c.id}
           products={(depProducts ?? []) as { id: string; name: string }[]}

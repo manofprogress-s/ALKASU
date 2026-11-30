@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { requirePermission } from "@/lib/session";
+import { requirePermission, myGrants } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { Badge, PageHeader } from "@/components/ui/card";
 import { CountSheet, type CountApprovalInfo, type CountLine } from "@/components/stock/count-sheet";
@@ -35,7 +35,7 @@ export default async function CountPage({ params }: { params: Promise<{ id: stri
     <div className="space-y-4">
       <PageHeader title={`Sayım #${c.no}`} subtitle={`${c.scope === "tam" ? "Tam sayım" : "Kısmi sayım"} · ${formatDateTime(c.started_at)}${c.note ? ` · ${c.note}` : ""}`}
         actions={<Badge tone={st.tone}>{st.label}</Badge>} />
-      <CountSheet countId={id} countNo={c.no} status={c.status} lines={rows} isAdmin={ctx.role === "yonetici"} approval={approval}
+      <CountSheet countId={id} countNo={c.no} status={c.status} lines={rows} isAdmin={ctx.role === "yonetici"} canSelfApprove={ctx.role !== "yonetici" && (await myGrants()).includes("stok")} approval={approval}
         decidedText={c.decided_at ? formatDateTime(c.decided_at) : null} />
     </div>
   );

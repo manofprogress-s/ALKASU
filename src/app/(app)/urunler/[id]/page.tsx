@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { canProduct, requirePermission } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -60,11 +61,23 @@ export default async function ProductEditPage({ params }: { params: Promise<{ id
     ].sort((a, b) => b.at.localeCompare(a.at));
   }
 
+  // Y-11: onay bekleyen fiyat değişiklikleri (yönetici hepsini, isteyen kendi isteğini görür — RLS)
+  const pending = isNew ? [] : (((await supabase.from("price_change_requests").select("id, old_price, new_price, product_units(name)")
+    .eq("product_id", id).eq("status", "bekliyor")).data ?? []) as unknown as { id: string; old_price: number | null; new_price: number | null; product_units: { name: string } | null }[])
+    .map((r) => ({ id: r.id, unit: r.product_units?.name ?? "", old_price: r.old_price === null ? null : Number(r.old_price), new_price: r.new_price === null ? null : Number(r.new_price) }));
+
   return (
     <div className="space-y-4">
       <PageHeader title={isNew ? "Yeni ürün" : value!.name} subtitle={avgCost !== null ? `Ortalama maliyet: ${formatTRY(avgCost)} / ${value!.base_unit_name.toLocaleLowerCase("tr-TR")}` : undefined} />
       {!isNew && !value!.active ? (
         <Alert tone="warn">Bu ürün pasif: satış, sipariş, mağaza ve özel fiyat ekranlarında görünmez. Kullanılacaksa aşağıdan &quot;Aktif&quot; işaretleyip kaydedin.</Alert>
+      ) : null}
+      {pending.length > 0 ? (
+        <Alert tone="warn">
+          <span className="block font-medium">Kurucu onayı bekleyen fiyat değişikliği</span>
+          {pending.map((r) => <span key={r.id} className="block text-sm">{r.unit}: {r.old_price === null ? "fiyatsız" : formatTRY(r.old_price)} → {r.new_price === null ? "fiyatsız" : formatTRY(r.new_price)}</span>)}
+          <Link href="/urunler/fiyat-onaylari" className="text-sm underline">Fiyat onaylarına git</Link>
+        </Alert>
       ) : null}
       <ProductForm
         initial={value}

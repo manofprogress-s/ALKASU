@@ -72,6 +72,7 @@ export function ProductForm({ initial, brands, categories, containers }: {
     const units = v.units.map((u, i) => ({ ...u, price: unitPrices[i]?.trim() ? parseAmount(unitPrices[i] ?? "") : null }));
     if (units.some((u) => !u.name.trim() || !Number.isInteger(u.factor) || u.factor < 2)) return setError("Ek birimlerin adı ve 1'den büyük içeriği olmalı");
     setSaving(true);
+    const startedAt = new Date(Date.now() - 5000).toISOString();
     const { data, error } = await supabaseBrowser().rpc("upsert_product", {
       p_business: ctx.businessId,
       p: {
@@ -85,9 +86,16 @@ export function ProductForm({ initial, brands, categories, containers }: {
         barcodes: v.barcodes.filter((b) => b.barcode.trim()),
       },
     });
+    if (error) { setSaving(false); return setError(errorMessage(error)); }
+    // Y-11: yönetici dışındakilerin fiyat değişikliği kurucu onayına gider; satış fiyatı onaya kadar değişmez
+    let sent = false;
+    if (ctx.role !== "yonetici") {
+      const { count } = await supabaseBrowser().from("price_change_requests").select("id", { count: "exact", head: true })
+        .eq("product_id", data as string).eq("requested_by", ctx.userId).eq("status", "bekliyor").gte("requested_at", startedAt);
+      sent = !!count;
+    }
     setSaving(false);
-    if (error) return setError(errorMessage(error));
-    toast("Ürün kaydedildi", "ok");
+    toast(sent ? "Yaptığınız işlem Kurucu onayına gönderilmiştir." : "Ürün kaydedildi", "ok");
     router.push(v.id ? `/urunler/${data}` : "/urunler");
     router.refresh();
   }

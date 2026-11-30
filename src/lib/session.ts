@@ -68,6 +68,15 @@ export const canBackdate = cache(async (): Promise<boolean> => {
   return !!(data as { can_backdate?: boolean } | null)?.can_backdate;
 });
 
+/** Y-10/Y-12: oturumdaki kullanıcının geçerli geçici yetkileri ('stok', 'gecmis_kayit'); bitiş tarihi veritabanında yorumlanır */
+export const myGrants = cache(async (): Promise<string[]> => {
+  const ctx = await getContext();
+  if (ctx.role === "musteri" || ctx.role === "bayi") return [];
+  const supabase = await supabaseServer();
+  const { data } = await supabase.rpc("my_grants", { p_business: ctx.businessId });
+  return ((data ?? []) as { key: string }[]).map((g) => g.key);
+});
+
 /** F-42: ürün kartı (ad, birim, fiyat) düzenleme yetkisi (yönetici her zaman) */
 export const canProduct = cache(async (): Promise<boolean> => {
   const ctx = await getContext();

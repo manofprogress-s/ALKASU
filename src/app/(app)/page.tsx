@@ -41,7 +41,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   if (ctx.role === "musteri") return <CustomerHome name={ctx.displayName} welcome={!!sp.hosgeldin} orderNo={sp.siparis} warning={sp.uyari} />;
   const supabase = await supabaseServer();
-  const [{ data, error }, pendingReq, openCount] = await Promise.all([
+  const [{ data, error }, pendingReq, openCount, priceReq] = await Promise.all([
     supabase.rpc("dashboard", { p_business: ctx.businessId }),
     ctx.role === "bayi" && ctx.customerId
       ? supabase.from("customer_requests").select("id", { count: "exact", head: true }).eq("dealer_id", ctx.customerId).eq("status", "bekliyor")
@@ -50,6 +50,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     ctx.role === "yonetici"
       ? supabase.from("stock_counts").select("id, no, stock_count_approvals(user_id)").eq("business_id", ctx.businessId).eq("status", "onayda").limit(1).maybeSingle()
       : Promise.resolve({ data: null }),
+    // Y-11: kurucu onayı bekleyen fiyat değişiklikleri
+    ctx.role === "yonetici"
+      ? supabase.from("price_change_requests").select("id", { count: "exact", head: true }).eq("business_id", ctx.businessId).eq("status", "bekliyor")
+      : Promise.resolve({ count: 0 }),
   ]);
   const pc = openCount.data as { id: string; no: number; stock_count_approvals: { user_id: string }[] } | null;
   const pendingCount = pc && !pc.stock_count_approvals.some((a) => a.user_id === ctx.userId) ? pc : null;
@@ -60,6 +64,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <PageHeader title={`Merhaba, ${ctx.displayName}`} subtitle={formatDate(d.today ?? new Date())} actions={<ShareApp />} />
       {sp.yetki === "yok" ? <Alert tone="warn">Bu sayfa için yetkiniz yok.</Alert> : null}
       {error ? <Alert>{error.message}</Alert> : null}
+      {priceReq.count ? (
+        <Link href="/urunler/fiyat-onaylari" className="block">
+          <Alert tone="warn">{priceReq.count} fiyat değişikliği onayınızı bekliyor. İncelemek için dokunun →</Alert>
+        </Link>
+      ) : null}
       {pendingCount ? (
         <Link href={`/stok/sayim/${pendingCount.id}`} className="block">
           <Alert tone="warn">Sayım #{pendingCount.no} onayınızı bekliyor ({pendingCount.stock_count_approvals.length} onay verildi). Fark raporunu görüp onaylamak için dokunun →</Alert>

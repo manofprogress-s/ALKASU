@@ -26,6 +26,8 @@ export interface MemberRow {
   /** F-39: özel fiyat girme/güncelleme */
   can_price: boolean;
   can_product?: boolean;
+  /** Y-10/Y-12: bitiş tarihli geçici yetkiler (veritabanında tanımlanır) */
+  member_grants?: { grant_key: string; valid_until: string }[];
 }
 
 export interface DealerOption {
@@ -78,6 +80,13 @@ export function UsersPanel({ members, me, dealers }: { members: MemberRow[]; me:
                 {m.role === "musteri" && m.username ? `Telefon: 0${m.username}` : m.username ? `Kullanıcı adı: ${m.username}` : "E-posta ile giriş"}
                 {m.role === "bayi" && m.customer_id ? ` · Bayi: ${dealerName(m.customer_id)}` : ""}
               </span>
+              {(m.member_grants ?? []).map((g) => (
+                // Bitiş anı hariçtir (ör. 01.05.2027 00:00) → son geçerli gün bir saniye öncesi; geçerlilik veritabanında denetlenir
+                <span key={g.grant_key} className="block text-xs text-warn">
+                  Geçici yetki: {g.grant_key === "stok" ? "onaysız stok güncelleme" : g.grant_key === "gecmis_kayit" ? "geçmiş bakiye düzeltme" : g.grant_key}
+                  {" "}— {new Date(Date.parse(g.valid_until) - 1000).toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })} gün sonuna kadar
+                </span>
+              ))}
             </span>
             <span className="flex flex-wrap items-center gap-2">
               {m.role === "musteri" ? (
