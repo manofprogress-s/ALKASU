@@ -6,6 +6,7 @@ import { DataTable } from "@/components/ui/table";
 import { formatDateTime, formatTRY } from "@/lib/format";
 import { CASH_LABELS } from "@/lib/labels";
 import { CashActions } from "@/components/cash/cash-actions";
+import { canAccess } from "@/lib/roles";
 
 export const metadata = { title: "Kasa" };
 
@@ -62,7 +63,7 @@ export default async function CashPage() {
             { key: "d", label: "Fark", align: "right", render: (r) => <span className={Number(r.cash_diff) !== 0 ? "font-semibold text-danger" : ""}>{formatTRY(r.cash_diff)}</span> },
             { key: "k", label: "Devreden", align: "right", render: (r) => formatTRY(r.carry_over) },
           ]} empty="Henüz kapanmış gün yok" />
-        <Link href="/raporlar" className="mt-2 inline-block text-sm text-brand">Raporlar →</Link>
+        {canAccess(ctx.role, ctx.blockedAreas, "reports") ? <Link href="/raporlar" className="mt-2 inline-block text-sm text-brand">Raporlar →</Link> : null}
       </Card>
     </div>
   );

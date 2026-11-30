@@ -52,6 +52,16 @@ export function can(role: Role | null | undefined, p: Permission): boolean {
   return !!role && (PERMISSIONS[p] as readonly Role[]).includes(role);
 }
 
+/** Y-14: kişiye özel kapatılabilen alanlar (memberships.blocked_areas). Rolden bağımsızdır. */
+export type Area = "kasa" | "raporlar";
+export const PERMISSION_AREA: Partial<Record<Permission, Area>> = { cash: "kasa", reports: "raporlar", profit: "raporlar" };
+
+/** Rol yetkisi + kişiye özel kapalı alan birlikte: menü, sayfa ve bağlantılar bununla karar verir. */
+export function canAccess(role: Role | null | undefined, blocked: readonly string[] | null | undefined, p: Permission): boolean {
+  const area = PERMISSION_AREA[p];
+  return can(role, p) && !(area && blocked?.includes(area));
+}
+
 export const PRICE_LISTS = { perakende: "Gel al", bayi: "Bayi", palet: "Palet", kurumsal: "Kurumsal", ev: "Eve teslim" } as const;
 /** Müşteri kartında seçilebilen listeler ("Eve teslim" kart listesi değil; ev müşterisinin siparişlerinde otomatik, F-14) */
 export const CUSTOMER_PRICE_LISTS = ["perakende", "kurumsal", "bayi", "palet"] as const;

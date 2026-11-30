@@ -9,6 +9,7 @@ import { addDaysISO, formatDate, formatTRY, todayISO } from "@/lib/format";
 import { monthBounds, monthLabel, normalizePeriod, parseMonth } from "@/lib/profit";
 import { Chip, ChipBar } from "@/components/ui/chips";
 import { MonthNav } from "@/components/ui/month-nav";
+import { canAccess } from "@/lib/roles";
 
 export const metadata = { title: "Giderler" };
 
@@ -91,7 +92,9 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
       <PageHeader title="Giderler" subtitle={monthLabel(ym)}
         actions={
           <span className="flex flex-wrap gap-2">
-            <Link href={`/raporlar/gelir-gider?ay=${ym}`} className="inline-flex h-11 items-center rounded-xl border border-border bg-surface px-4">Gelir-gider raporu</Link>
+            {canAccess(ctx.role, ctx.blockedAreas, "profit") ? (
+              <Link href={`/raporlar/gelir-gider?ay=${ym}`} className="inline-flex h-11 items-center rounded-xl border border-border bg-surface px-4">Gelir-gider raporu</Link>
+            ) : null}
             <ExpenseForm categories={categories} isAdmin />
           </span>
         } />

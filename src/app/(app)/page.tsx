@@ -5,7 +5,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { Alert, Card, PageHeader, Stat } from "@/components/ui/card";
 import { ShareApp } from "@/components/share/share-app";
 import { formatDate, formatTRY } from "@/lib/format";
-import { can } from "@/lib/roles";
+import { can, canAccess } from "@/lib/roles";
 import { CustomerHome } from "@/components/orders/customer-home";
 
 interface Dashboard {
@@ -169,12 +169,14 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
       {ctx.role === "yonetici" ? (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Stat
-            label="Kasada beklenen"
-            value={d.cash_session?.status === "acik" ? formatTRY(d.cash_session.expected_cash) : "Gün açılmadı"}
-            hint={<Link href="/kasa" className="text-brand">Kasa →</Link>}
-          />
-          <Stat label="Toplam veresiye alacağı" value={formatTRY(d.receivables_total)} hint={<Link href="/raporlar/veresiye" className="text-brand">Ayrıntı →</Link>} />
+          {canAccess(ctx.role, ctx.blockedAreas, "cash") ? (
+            <Stat
+              label="Kasada beklenen"
+              value={d.cash_session?.status === "acik" ? formatTRY(d.cash_session.expected_cash) : "Gün açılmadı"}
+              hint={<Link href="/kasa" className="text-brand">Kasa →</Link>}
+            />
+          ) : null}
+          <Stat label="Toplam veresiye alacağı" value={formatTRY(d.receivables_total)} hint={canAccess(ctx.role, ctx.blockedAreas, "reports") ? <Link href="/raporlar/veresiye" className="text-brand">Ayrıntı →</Link> : undefined} />
           <Stat label="Fiyat onayı bekleyen" value={d.pending_purchases ?? 0} hint={<Link href="/mal-kabul" className="text-brand">Mal kabul →</Link>} tone={d.pending_purchases ? "warn" : undefined} />
           <Stat label="İade talebi" value={d.open_return_requests ?? 0} hint={<Link href="/satislar?talep=1" className="text-brand">Satışlar →</Link>} tone={d.open_return_requests ? "warn" : undefined} />
         </div>

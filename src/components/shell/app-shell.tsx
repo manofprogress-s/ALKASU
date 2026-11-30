@@ -6,7 +6,7 @@ import {
   Banknote, BarChart3, Boxes, ClipboardList, Factory, Route, FileText, Home, LogOut, Menu, Receipt, Settings, ShoppingCart, Tag, Truck, Users, Wallet, X, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { can, ROLE_LABELS, type Role } from "@/lib/roles";
+import { canAccess, ROLE_LABELS, type Role } from "@/lib/roles";
 import { NAV } from "./nav";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { OfflineBadge } from "@/components/offline/offline-badge";
@@ -16,10 +16,10 @@ const ICONS: Record<string, LucideIcon> = {
   wallet: Wallet, expense: Banknote, chart: BarChart3, settings: Settings, orders: ClipboardList, account: FileText, factory: Factory, route: Route,
 };
 
-export function AppShell({ role, name, title, business, children }: { role: Role; name: string; title?: string | null; business: string; children: ReactNode }) {
+export function AppShell({ role, blocked, name, title, business, children }: { role: Role; blocked?: string[]; name: string; title?: string | null; business: string; children: ReactNode }) {
   const path = usePathname();
   const [menu, setMenu] = useState(false);
-  const items = NAV.filter((n) => !n.perm || can(role, n.perm));
+  const items = NAV.filter((n) => !n.perm || canAccess(role, blocked, n.perm));
   const mobileItems = items.filter((n) => n.mobile).slice(0, 4);
   const active = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
 

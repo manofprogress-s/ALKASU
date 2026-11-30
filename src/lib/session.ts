@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { sessionUser } from "@/lib/supabase/claims";
 import type { Permission, Role } from "@/lib/roles";
-import { can } from "@/lib/roles";
+import { canAccess } from "@/lib/roles";
 
 export interface AppContext {
   userId: string;
@@ -19,6 +19,8 @@ export interface AppContext {
   title: string | null;
   customerId: string | null;
   mustChangePassword: boolean;
+  /** Y-14: bu kullanıcıya kapatılan alanlar ("kasa", "raporlar") */
+  blockedAreas: string[];
 }
 
 interface ContextRow {
@@ -31,6 +33,7 @@ interface ContextRow {
   title?: string | null;
   customer_id: string | null;
   must_change_password: boolean | null;
+  blocked_areas?: string[] | null;
 }
 
 /** Oturumdaki kullanıcının işletme bağlamı. Oturum yoksa girişe, üyelik yoksa uyarı sayfasına yönlendirir. */
@@ -55,6 +58,7 @@ export const getContext = cache(async (): Promise<AppContext> => {
     title: row.title ?? null,
     customerId: row.customer_id ?? null,
     mustChangePassword: !!row.must_change_password,
+    blockedAreas: row.blocked_areas ?? [],
   };
 });
 
@@ -100,6 +104,6 @@ export const canPrice = cache(async (): Promise<boolean> => {
 /** Sayfa yetkisi: yoksa ana sayfaya döner. */
 export async function requirePermission(p: Permission): Promise<AppContext> {
   const ctx = await getContext();
-  if (!can(ctx.role, p)) redirect("/?yetki=yok");
+  if (!canAccess(ctx.role, ctx.blockedAreas, p)) redirect("/?yetki=yok");
   return ctx;
 }
