@@ -18,7 +18,7 @@ export default async function NewOrderPage({ searchParams }: { searchParams: Pro
   const isDealer = ctx.role === "bayi";
   const isCustomer = ctx.role === "musteri";
   const [products, customers, assignees, dealers, catalog] = await Promise.all([
-    loadOrderProducts(supabase, ctx.businessId),
+    loadOrderProducts(supabase, ctx.businessId, { withStock: ctx.role !== "bayi" && ctx.role !== "musteri", noContainers: ctx.role === "musteri" }),
     // Personel: tüm liste yüklenmez, arama sunucuda (M-28); yalnızca bağlantıyla gelen müşteri. Bayi/müşteri: RLS ile kendi listesi.
     loadOrderCustomers(supabase, ctx.businessId, isDealer || isCustomer ? undefined : sp.musteri && /^[0-9a-f-]{36}$/i.test(sp.musteri) ? [sp.musteri] : []),
     isDealer || isCustomer ? Promise.resolve([] as Assignee[]) : loadAssignees(supabase, ctx.businessId),

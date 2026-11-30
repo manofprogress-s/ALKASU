@@ -136,7 +136,14 @@ export function OrderForm({
   const ownPurchase = !!dealerMode && customerId === dealerMode.me.id;
   const needsApproval = !!dealerMode && isNew && (ownPurchase || deliverBy !== "self");
   /** Mağaza görünümü (W-13): her fiyatlı birim bir kart, fiyat seçili müşteriye göre */
-  const items = useMemo(() => staffItems(products, (u) => priceFor(u, list, special)), [products, list, special]);
+  // S-05: stok yetersizliği siparişi engellemez; kartta stok gösterilir, eksikse uyarılır (ürün listeden kaybolmaz)
+  const items = useMemo(() => staffItems(products, (u) => priceFor(u, list, special),
+    (p, u) => (p.stock === undefined ? null : p.stock <= 0
+      ? { text: "Stokta yok", danger: true }
+      : { text: `Stokta ${Math.floor(p.stock / u.factor)} ${u.name.toLocaleLowerCase("tr-TR")}`, danger: p.stock < u.factor })), [products, list, special]);
+  /** Ürünün siparişteki toplam ihtiyacı (temel birim) */
+  const needOf = (productId: string, ls: Line[]) => ls.filter((l) => l.productId === productId)
+    .reduce((s, l) => s + l.qty * (products.find((p) => p.id === productId)?.units.find((u) => u.id === l.unitId)?.factor ?? 1), 0);
   const foundItems = useMemo(() => {
     const k = searchKey(prodQuery.trim());
     return k ? items.filter((i) => searchKey(`${i.productName} ${i.productCode} ${i.brand ?? ""}`).includes(k)).slice(0, 60) : [];
@@ -159,6 +166,10 @@ export function OrderForm({
   function onStep(unitId: string, d: number) {
     const item = items.find((i) => i.unitId === unitId);
     if (!item) return;
+    const prod = products.find((p) => p.id === item.productId);
+    if (d > 0 && prod?.stock !== undefined && needOf(item.productId, lines) + d * item.factor > prod.stock) {
+      toast(`${prod.name}: stok yetersiz (depoda ${Math.max(prod.stock, 0)} ${(prod.baseUnit ?? "adet").toLocaleLowerCase("tr-TR")}). Siparişe eklendi; teslimatta stok eksiye düşer.`, "info");
+    }
     setLines((ls) => {
       const i = ls.findIndex((l) => l.unitId === unitId);
       if (i < 0) return d > 0 ? [...ls, { key: crypto.randomUUID(), productId: item.productId, unitId, qty: d, manualPrice: "" }] : ls;
@@ -336,6 +347,11 @@ export function OrderForm({
             : canPrice ? <div className="text-xs text-muted">Adedi kutuya yazabilirsiniz. Özel fiyat için ürünün yanındaki “Özel fiyat”a basın.</div> : null}
           {priced.map((l) => (
             <div key={l.key} className="rounded-xl border border-border p-2">
+              {l.product?.stock !== undefined && needOf(l.productId, lines) > l.product.stock ? (
+                <div className="mb-1 text-xs font-medium text-warn">
+                  Stok yetersiz: depoda {Math.max(l.product.stock, 0)} {(l.product.baseUnit ?? "adet").toLocaleLowerCase("tr-TR")} var. Sipariş kaydedilir; teslimatta stok eksiye düşer (S-05).
+                </div>
+              ) : null}
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 font-medium">{l.product?.name ?? "?"}</div>
                 <Button variant="ghost" size="icon" aria-label="Sil" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>

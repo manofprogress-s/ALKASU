@@ -22,8 +22,7 @@ export default async function PriceListsPage() {
       .from("products")
       .select("id, code, name, is_container, product_units(id, name, factor, price, active, is_base)")
       .eq("business_id", ctx.businessId)
-      .eq("active", true)
-      .eq("is_container", false)
+      .eq("active", true)   // D-01a: kap/ambalaj ürünlerinin de liste fiyatı verilebilir
       .order("name"),
     supabase.from("product_list_prices").select("unit_id, price_list, price").eq("business_id", ctx.businessId),
   ]);

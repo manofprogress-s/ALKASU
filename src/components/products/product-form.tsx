@@ -54,14 +54,41 @@ export function ProductForm({ initial, brands, categories, containers }: {
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof ProductFormValue>(k: K, val: ProductFormValue[K]) => setV((x) => ({ ...x, [k]: val }));
 
+  // F-43: marka/kategori aynı ekrandan eklenir; aynı ad varsa yenisi açılmaz, mevcut olan seçilir
+  const [adding, setAdding] = useState<null | "brand" | "category">(null);
+  const [newName, setNewName] = useState("");
+  const [addBusy, setAddBusy] = useState(false);
+  const norm = (s: string) => s.trim().replace(/\s+/g, " ").toLocaleLowerCase("tr-TR");
   async function addNamed(kind: "brand" | "category") {
-    const name = prompt(kind === "brand" ? "Yeni marka adı" : "Yeni kategori adı")?.trim();
-    if (!name) return;
+    const name = newName.trim().replace(/\s+/g, " ");
+    if (!name) return toast(kind === "brand" ? "Marka adını yazın" : "Kategori adını yazın", "danger");
+    const list = kind === "brand" ? brandList : catList;
+    const dup = list.find((x) => norm(x.name) === norm(name));
+    if (dup) {
+      if (kind === "brand") set("brand_id", dup.id); else set("category_id", dup.id);
+      setAdding(null); setNewName("");
+      return toast(`“${dup.name}” ${kind === "brand" ? "markası" : "kategorisi"} zaten var; listeden seçildi`, "info");
+    }
+    setAddBusy(true);
     const { data, error } = await supabaseBrowser().rpc(kind === "brand" ? "upsert_brand" : "upsert_category", { p_business: ctx.businessId, p_name: name });
+    setAddBusy(false);
     if (error) return toast(errorMessage(error), "danger");
-    if (kind === "brand") { setBrandList((l) => [...l, { id: data as string, name }]); set("brand_id", data as string); }
-    else { setCatList((l) => [...l, { id: data as string, name }]); set("category_id", data as string); }
+    if (kind === "brand") { setBrandList((l) => [...l, { id: data as string, name }].sort((a, b) => a.name.localeCompare(b.name, "tr"))); set("brand_id", data as string); }
+    else { setCatList((l) => [...l, { id: data as string, name }].sort((a, b) => a.name.localeCompare(b.name, "tr"))); set("category_id", data as string); }
+    setAdding(null); setNewName("");
+    toast(kind === "brand" ? `“${name}” markası eklendi` : `“${name}” kategorisi eklendi`, "ok");
   }
+  const addRow = (kind: "brand" | "category") => adding === kind ? (
+    <div className="mt-1 flex gap-2">
+      <div className="min-w-0 flex-1">
+        <Input autoFocus value={newName} maxLength={60} placeholder={kind === "brand" ? "Yeni marka adı" : "Yeni kategori adı"}
+          onChange={(e) => setNewName(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void addNamed(kind); } if (e.key === "Escape") setAdding(null); }} />
+      </div>
+      <Button type="button" size="sm" loading={addBusy} onClick={() => void addNamed(kind)}>Ekle</Button>
+      <Button type="button" size="sm" variant="ghost" onClick={() => setAdding(null)}>Vazgeç</Button>
+    </div>
+  ) : null;
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -77,7 +104,7 @@ export function ProductForm({ initial, brands, categories, containers }: {
       p_business: ctx.businessId,
       p: {
         id: v.id ?? null, code: v.code, name: v.name, brand_id: v.brand_id, category_id: v.category_id,
-        base_unit_name: v.base_unit_name, base_price: v.kind === "bos_kap" ? null : basePrice, vat_rate: v.vat_rate,
+        base_unit_name: v.base_unit_name, base_price: basePrice, vat_rate: v.vat_rate,   // D-01a: kap ürününe de fiyat verilebilir
         critical_level: v.critical_level, is_container: v.kind === "bos_kap",
         deposit_amount: v.kind === "depozitolu" ? parseAmount(dep) : null,
         empty_product_id: v.kind === "depozitolu" ? v.empty_product_id : null,
@@ -105,23 +132,29 @@ export function ProductForm({ initial, brands, categories, containers }: {
       <Card className="grid gap-3 md:grid-cols-2">
         <Field label="Ürün kodu"><Input required value={v.code} onChange={(e) => set("code", e.target.value)} /></Field>
         <Field label="Ürün adı"><Input required value={v.name} onChange={(e) => set("name", e.target.value)} /></Field>
-        <Field label="Marka" hint={<button type="button" className="text-brand" onClick={() => addNamed("brand")}>+ Yeni marka</button>}>
-          <Select value={v.brand_id ?? ""} onChange={(e) => set("brand_id", e.target.value || null)}>
-            <option value="">Seçin</option>
-            {brandList.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-          </Select>
-        </Field>
-        <Field label="Kategori" hint={<button type="button" className="text-brand" onClick={() => addNamed("category")}>+ Yeni kategori</button>}>
-          <Select value={v.category_id ?? ""} onChange={(e) => set("category_id", e.target.value || null)}>
-            <option value="">Seçin</option>
-            {catList.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-          </Select>
-        </Field>
+        <div>
+          <Field label="Marka" hint={<button type="button" className="text-brand" onClick={() => { setAdding("brand"); setNewName(""); }}>+ Yeni marka</button>}>
+            <Select value={v.brand_id ?? ""} onChange={(e) => set("brand_id", e.target.value || null)}>
+              <option value="">Seçin</option>
+              {brandList.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </Select>
+          </Field>
+          {addRow("brand")}
+        </div>
+        <div>
+          <Field label="Kategori" hint={<button type="button" className="text-brand" onClick={() => { setAdding("category"); setNewName(""); }}>+ Yeni kategori</button>}>
+            <Select value={v.category_id ?? ""} onChange={(e) => set("category_id", e.target.value || null)}>
+              <option value="">Seçin</option>
+              {catList.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </Select>
+          </Field>
+          {addRow("category")}
+        </div>
         <Field label="Ürün türü">
           <Select value={v.kind} onChange={(e) => set("kind", e.target.value as ProductFormValue["kind"])}>
             <option value="normal">Normal ürün</option>
             <option value="depozitolu">Depozitolu (dolu damacana vb.)</option>
-            <option value="bos_kap">Kap / ambalaj: boş damacana, viyol, palet (satılmaz, stoğu izlenir)</option>
+            <option value="bos_kap">Kap / ambalaj: boş/farklı damacana, viyol, palet (stoğu izlenir; fiyat girilirse satılır)</option>
           </Select>
         </Field>
         <Field label="KDV oranı">
@@ -159,7 +192,7 @@ export function ProductForm({ initial, brands, categories, containers }: {
         <div className="grid grid-cols-[1fr_90px_1fr_44px] items-end gap-2">
           <Field label="Temel birim"><Input value={v.base_unit_name} onChange={(e) => set("base_unit_name", e.target.value)} /></Field>
           <Field label="İçerik"><Input value="1" disabled /></Field>
-          <Field label="Fiyat ₺"><Input inputMode="decimal" disabled={v.kind === "bos_kap"} value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
+          <Field label={v.kind === "bos_kap" ? "Fiyat ₺ (satılacaksa)" : "Fiyat ₺"}><Input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
           <span />
           {v.kind !== "bos_kap" && v.units.map((u, i) => (
             <div key={u.id ?? i} className="contents">

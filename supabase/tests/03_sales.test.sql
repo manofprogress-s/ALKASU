@@ -49,7 +49,7 @@ select test.lives($$select public.complete_sale(test.biz(), jsonb_build_object('
   'Satış personeli %5''e kadar indirim yapabilir');
 select test.throws($$select public.complete_sale(test.biz(), jsonb_build_object('id', gen_random_uuid(),
   'items', jsonb_build_array(test.line('BK-001', 'Adet', 1, 0)), 'payments', '[]'::jsonb))$$,
-  '%Boş kap ürünü satılamaz%', 'Boş kap ürünü satılamaz');
+  '%fiyatı tanımlı değil%', 'Fiyatı tanımlı olmayan kap ürünü satılamaz (D-01a)');
 
 select test.login(test.u_admin());
 -- F-05: fiş indirimi satırlara oranla dağıtılır: 200 + 55 + 10 = 265, indirim 10

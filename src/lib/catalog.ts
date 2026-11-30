@@ -97,8 +97,7 @@ export async function loadPosData(supabase: SupabaseClient, businessId: string):
         "id, code, name, base_unit_name, deposit_amount, empty_product_id, image_path, brands(name, show_in_shop), categories(name), product_units(id, name, factor, price, is_base, active, sort), product_barcodes(barcode, unit_id)",
       )
       .eq("business_id", businessId)
-      .eq("active", true)
-      .eq("is_container", false)
+      .eq("active", true)   // D-01a: kap/ambalaj ürünleri de (fiyatı yoksa kart oluşmaz)
       .order("name"),
     supabase.rpc("report_stock", { p_business: businessId, p_days: 30 }),
     supabase.from("container_balances").select("customer_id, product_id, qty, amount").eq("business_id", businessId).is("customer_id", null),

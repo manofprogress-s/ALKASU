@@ -40,7 +40,8 @@ select test.throws($$select public.upsert_product(test.biz(), jsonb_build_object
 select public.set_unit_price(test.unit('SU-005','Şişe'), 12);
 select test.eq((select price from public.product_units where id = test.unit('SU-005','Şişe')), 12.00::numeric, 'Fiyat güncellendi');
 select test.eq((select count(*) from public.product_prices where unit_id = test.unit('SU-005','Şişe'))::int, 2, 'Fiyat değişikliği geçmişe yazıldı');
-select test.throws($$select public.set_unit_price(test.unit('BK-001','Adet'), 5)$$, '%Boş kap%', 'Boş kap ürününe fiyat verilemez');
+select test.lives($$select public.set_unit_price(test.unit('BK-001','Adet'), 5)$$, 'D-01a: kap ürününe satış fiyatı verilebilir');
+select public.set_unit_price(test.unit('BK-001','Adet'), null);
 
 -- A-01..A-03 + M-02: depo girer, stok artar, maliyet onayla değişir
 select test.login(test.u_depo());

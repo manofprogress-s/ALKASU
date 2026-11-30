@@ -57,6 +57,7 @@
 ## 6. Damacana ve depozito
 
 - **D-01** Depozitolu bir ürün (dolu damacana), bir **boş kap ürününe** bağlıdır. Boş kap ürünü satılabilir ürün değildir, yalnızca stok takibi yapılır.
+- **D-01a** (30.11) D-01'in istisnası: kap/ambalaj ürününe (ör. boş damacana, FARKLI DAMACANA) **satış fiyatı girilirse** ürün siparişe eklenir ve satılır; satışta stoğu düşer, depozito/kap bakiyesi oluşmaz. Fiyatı olmayan kap ürünü yalnızca stok takibindedir. Ürünün türü veya kategorisi tek başına satışı engellemez.
 - **D-02** Depozito tutarı, dolu ürünün kartında tanımlıdır (Ayar, ürün bazında).
 - **D-03** Dolu damacana satışında satış personeli "Boş getirdi" sayısını girer (varsayılan = satılan adet):
   - Getirilen her boş kap: **boş kap stoğu +1**.
@@ -333,6 +334,7 @@
 - **Y-12a** (30.11) Geçici geçmiş kayıt yetkisi müşterinin **güncel bakiyesini** de düzeltir (bugünkü borç verilen tutara getirilir; fark "Bakiye düzeltmesi" satırı).
 - **Y-13** (30.11) **Firmaya özel fiyat onayı:** yönetici dışındakilerin özel fiyat değişikliği kurucu onayına gider; onaylanana kadar mevcut özel fiyat geçerlidir.
 - **O-34** (30.11) **Teslim edilmiş sipariş düzeltme:** yönetici ve kişisel yetki verilen personel (Hüseyin) teslim edilmiş veya bayi adına kapatılmış siparişin ürün, miktar, fiyat, müşteri, adres ve notunu düzeltebilir. Faturası kesilmişse önce fatura iptal edilmelidir. Teslimde alınan nakit/POS aynen kalır; yalnızca tutar farkı cariye yansır; stok ve kap bakiyesi düzeltilir. Teslim zamanı değişmez. Her düzeltme eski/yeni değerle işlem geçmişine yazılır.
+- **F-43** (30.11) **Marka ve kategori:** ürün ekleme ekranından seçilir veya aynı ekranda yeni eklenir. Yönetici ve ürün düzenleme yetkilisi ekleyebilir; aynı ad (büyük/küçük harf ve boşluk farkı gözetilmez) ikinci kez açılmaz, mevcut olan seçilir. Mevcut markayı/kategoriyi yeniden adlandırma yöneticidedir.
 
 ## 29. Giderler ve gelir-gider raporu (22.10.2026)
 

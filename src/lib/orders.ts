@@ -12,6 +12,10 @@ export interface OrderProduct extends ProductShopInfo {
   name: string;
   deposit: number | null;
   units: CatalogUnit[];
+  /** Depodaki stok (temel birim); yalnızca personel ekranında yüklenir (S-05: yetersizlik engellemez, uyarı verilir) */
+  stock?: number;
+  baseUnit?: string;
+  isContainer?: boolean;
 }
 
 export interface OrderCustomer {
@@ -37,6 +41,8 @@ interface ProductRow {
   code: string;
   name: string;
   deposit_amount: string | number | null;
+  base_unit_name: string;
+  is_container: boolean;
   image_path: string | null;
   brands: { name: string; show_in_shop: boolean | null } | null;
   categories: { name: string } | null;
@@ -44,19 +50,25 @@ interface ProductRow {
 }
 
 /** Sipariş formu için ürünler (fiyat listeleriyle). Satış ekranından hafiftir; stok raporu gerektirmez (bayi de kullanır). */
-/** includeUnpriced: hiç fiyatı olmayan ürünler de gelir (özel fiyat ekranı, D-116); sipariş ekranı fiyatsızı göstermez. */
-export async function loadOrderProducts(supabase: SupabaseClient, businessId: string, opts: { includeUnpriced?: boolean } = {}): Promise<OrderProduct[]> {
-  const [prod, lp, layout] = await Promise.all([
-    supabase
-      .from("products")
-      .select("id, code, name, deposit_amount, image_path, brands(name, show_in_shop), categories(name), product_units(id, name, factor, price, is_base, active, sort)")
-      .eq("business_id", businessId)
-      .eq("active", true)
-      .eq("is_container", false)
-      .order("name"),
+/** includeUnpriced: hiç fiyatı olmayan ürünler de gelir (özel fiyat ekranı, D-116); sipariş ekranı fiyatsızı göstermez.
+ *  D-01a: kap/ambalaj ürünleri (boş/farklı damacana) fiyatı varsa gelir; noContainers ev müşterisinin kendi siparişi içindir.
+ *  withStock: personel ekranında stok bilgisi (uyarı için). */
+export async function loadOrderProducts(supabase: SupabaseClient, businessId: string,
+  opts: { includeUnpriced?: boolean; withStock?: boolean; noContainers?: boolean } = {}): Promise<OrderProduct[]> {
+  let pq = supabase
+    .from("products")
+    .select("id, code, name, deposit_amount, base_unit_name, is_container, image_path, brands(name, show_in_shop), categories(name), product_units(id, name, factor, price, is_base, active, sort)")
+    .eq("business_id", businessId)
+    .eq("active", true);
+  if (opts.noContainers) pq = pq.eq("is_container", false);
+  const [prod, lp, layout, st] = await Promise.all([
+    pq.order("name"),
     supabase.from("product_list_prices").select("unit_id, price_list, price").eq("business_id", businessId),
     loadUnitLayout(supabase, businessId),
+    opts.withStock ? supabase.from("stock_levels").select("product_id, qty").eq("business_id", businessId) : Promise.resolve({ data: null }),
   ]);
+  const stock = new Map<string, number>();
+  for (const r of (st.data ?? []) as { product_id: string; qty: number }[]) stock.set(r.product_id, (stock.get(r.product_id) ?? 0) + Number(r.qty));
   if (prod.error) throw prod.error;
   const lists = new Map<string, CatalogUnit["listPrices"]>();
   for (const r of (lp.data ?? []) as { unit_id: string; price_list: "bayi" | "palet" | "ev" | "kurumsal"; price: string | number }[]) {
@@ -68,6 +80,9 @@ export async function loadOrderProducts(supabase: SupabaseClient, businessId: st
       code: p.code,
       name: p.name,
       deposit: p.deposit_amount === null ? null : Number(p.deposit_amount),
+      baseUnit: p.base_unit_name,
+      isContainer: p.is_container,
+      ...(opts.withStock ? { stock: stock.get(p.id) ?? 0 } : {}),
       ...shopInfo(p),
       units: p.product_units
         .filter((u) => u.active)
