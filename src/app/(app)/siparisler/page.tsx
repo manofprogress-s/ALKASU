@@ -128,7 +128,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           </>
         }
       />
-      <div className="no-print mb-3 flex flex-wrap gap-2">
+      <div className="no-print -mx-3 mb-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
         {isDealer ? (
           <>
             <Link href={link({ tur: undefined })} className={chip(tur === "teslimat")}>Bana atanan teslimatlar</Link>

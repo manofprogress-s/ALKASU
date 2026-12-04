@@ -15,5 +15,5 @@ export function Pager({ page, size, total, href }: { page: number; size: number;
 /** Varsayılan dışında filtre varsa tek dokunuşla temizleme bağlantısı */
 export function ClearFilters({ href, show }: { href: string; show: boolean }) {
   if (!show) return null;
-  return <Link href={href} className="no-print inline-flex h-9 items-center rounded-full border border-border px-3 text-sm text-muted hover:text-text">Filtreleri temizle</Link>;
+  return <Link href={href} className="no-print inline-flex h-9 shrink-0 items-center rounded-full border border-border px-3 text-sm text-muted hover:text-text">Filtreleri temizle</Link>;
 }

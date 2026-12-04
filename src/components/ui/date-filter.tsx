@@ -24,14 +24,19 @@ export function DateFilter({ from, to, allowAll = false }: { from: string; to: s
   const monthStart = `${today.slice(0, 8)}01`;
   const is = (f: string, t: string) => from === f && to === t;
   return (
-    <div className="no-print mb-4 flex flex-wrap items-end gap-2">
-      {allowAll ? <Button size="sm" variant={!from && !to ? "primary" : "secondary"} onClick={() => go("", "")}>Tüm tarihler</Button> : null}
-      <Button size="sm" variant={is(today, today) ? "primary" : "secondary"} onClick={() => go(today, today)}>Bugün</Button>
-      <Button size="sm" variant={is(addDaysISO(today, -1), addDaysISO(today, -1)) ? "primary" : "secondary"} onClick={() => go(addDaysISO(today, -1), addDaysISO(today, -1))}>Dün</Button>
-      <Button size="sm" variant={is(addDaysISO(today, -6), today) ? "primary" : "secondary"} onClick={() => go(addDaysISO(today, -6), today)}>7 gün</Button>
-      <Button size="sm" variant={is(monthStart, today) ? "primary" : "secondary"} onClick={() => go(monthStart, today)}>Bu ay</Button>
-      <Input type="date" className="h-9 w-auto" value={from} max={to || undefined} onChange={(e) => (e.target.value || allowAll) && go(e.target.value, to || e.target.value)} aria-label="Başlangıç" />
-      <Input type="date" className="h-9 w-auto" value={to} min={from || undefined} onChange={(e) => (e.target.value || allowAll) && go(from || e.target.value, e.target.value)} aria-label="Bitiş" />
+    // Mobilde hızlı seçimler tek satırda kayar, iki tarih yan yana: ekranın üst yarısını kaplamaz
+    <div className="no-print mb-4 flex flex-col gap-2 md:flex-row md:flex-wrap md:items-end">
+      <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0">
+        {allowAll ? <Button size="sm" className="shrink-0" variant={!from && !to ? "primary" : "secondary"} onClick={() => go("", "")}>Tüm tarihler</Button> : null}
+        <Button size="sm" className="shrink-0" variant={is(today, today) ? "primary" : "secondary"} onClick={() => go(today, today)}>Bugün</Button>
+        <Button size="sm" className="shrink-0" variant={is(addDaysISO(today, -1), addDaysISO(today, -1)) ? "primary" : "secondary"} onClick={() => go(addDaysISO(today, -1), addDaysISO(today, -1))}>Dün</Button>
+        <Button size="sm" className="shrink-0" variant={is(addDaysISO(today, -6), today) ? "primary" : "secondary"} onClick={() => go(addDaysISO(today, -6), today)}>7 gün</Button>
+        <Button size="sm" className="shrink-0" variant={is(monthStart, today) ? "primary" : "secondary"} onClick={() => go(monthStart, today)}>Bu ay</Button>
+      </div>
+      <div className="grid grid-cols-2 gap-2 md:flex">
+        <Input type="date" className="h-9 min-w-0 md:w-auto" value={from} max={to || undefined} onChange={(e) => (e.target.value || allowAll) && go(e.target.value, to || e.target.value)} aria-label="Başlangıç" />
+        <Input type="date" className="h-9 min-w-0 md:w-auto" value={to} min={from || undefined} onChange={(e) => (e.target.value || allowAll) && go(from || e.target.value, e.target.value)} aria-label="Bitiş" />
+      </div>
     </div>
   );
 }

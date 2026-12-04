@@ -96,8 +96,9 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
       {q ? <p className="-mt-1 mb-3 text-sm text-muted">Adında “{q}” geçen müşterilerin satışları</p> : null}
       {listError ? <div className="mb-3 rounded-xl bg-danger-soft p-3 text-sm text-danger">Satışlar alınamadı: {listError.message}</div> : null}
       <div className="mb-3 grid grid-cols-2 gap-2 md:grid-cols-4">
-        <Stat label="Kurumsal" value={formatTRY(totals.kurumsal.total)} hint={`${totals.kurumsal.count} fiş`} />
-        <Stat label="Perakende" value={formatTRY(totals.perakende.total)} hint={`${totals.perakende.count} fiş`} />
+        {/* Müşteri seçiliyken boş (0 fiş) tür kartları yer kaplamaz */}
+        {!(musteri || q) || totals.kurumsal.count ? <Stat label="Kurumsal" value={formatTRY(totals.kurumsal.total)} hint={`${totals.kurumsal.count} fiş`} /> : null}
+        {!(musteri || q) || totals.perakende.count ? <Stat label="Perakende" value={formatTRY(totals.perakende.total)} hint={`${totals.perakende.count} fiş`} /> : null}
         {totals.bayi.count ? <Stat label="Bayi" value={formatTRY(totals.bayi.total)} hint={`${totals.bayi.count} fiş`} /> : null}
         <Stat label={musteri || q ? "Filtre toplamı" : "Genel toplam"} value={formatTRY(totals.all.total)} hint={`${totals.all.count} fiş · iptaller hariç`} tone="ok" />
       </div>
