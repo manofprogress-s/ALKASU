@@ -3,8 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useState, type ReactNode } from "react";
 import {
-  Banknote, BarChart3, Boxes, ClipboardList, Factory, Route, FileText, Home, LogOut, Menu, Receipt, Settings, ShoppingCart, Tag, Truck, Users, Wallet, X, type LucideIcon,
-} from "lucide-react";
+  Banknote, BarChart3, Boxes, ClipboardList, Factory, Route, FileText, Home, LogOut, Menu, Receipt, Settings, ShoppingCart, Tag, Truck, Users, Wallet, X, TrendingUp, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { canAccess, ROLE_LABELS, type Role } from "@/lib/roles";
 import { NAV } from "./nav";
@@ -15,7 +14,7 @@ import { confirmLeave } from "@/lib/unsaved";
 
 const ICONS: Record<string, LucideIcon> = {
   home: Home, cart: ShoppingCart, receipt: Receipt, boxes: Boxes, users: Users, truck: Truck, tag: Tag,
-  wallet: Wallet, expense: Banknote, chart: BarChart3, settings: Settings, orders: ClipboardList, account: FileText, factory: Factory, route: Route,
+  wallet: Wallet, expense: Banknote, chart: BarChart3, trend: TrendingUp, settings: Settings, orders: ClipboardList, account: FileText, factory: Factory, route: Route,
 };
 
 export function AppShell({ role, blocked, name, title, business, children }: { role: Role; blocked?: string[]; name: string; title?: string | null; business: string; children: ReactNode }) {

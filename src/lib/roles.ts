@@ -40,6 +40,7 @@ export const PERMISSIONS = {
   approveOrders: ["yonetici", "satis", "sevkiyat"],
   routes: ["yonetici", "satis", "sevkiyat", "bayi"],
   orderAssign: ["yonetici", "satis", "sevkiyat"],
+  dealerPerformance: ["yonetici", "satis", "sevkiyat"],   // D-130: bayi satış miktarları (tutar yok)
   deliver: ["yonetici", "satis", "sevkiyat"],
   myAccount: ["bayi", "musteri"],
   dealerCustomers: ["bayi"],
