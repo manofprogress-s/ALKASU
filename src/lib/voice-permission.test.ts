@@ -73,6 +73,7 @@ describe("mikrofon izni akışı (B-25)", () => {
     expect(classifyMediaError("NotFoundError")).toBe("no-mic");
     expect(classifyMediaError("NotReadableError")).toBe("busy");
     expect(classifyMediaError("SecurityError")).toBe("policy");
+    expect(classifyMediaError("NotSupportedError")).toBe("unsupported");
   });
 });
 

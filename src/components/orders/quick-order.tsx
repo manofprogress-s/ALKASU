@@ -68,7 +68,7 @@ export function QuickOrder({ products, myDealerId }: { products: OrderProduct[];
   const [listening, setListening] = useState(false);
   const [heard, setHeard] = useState("");
   const [voiceMsg, setVoiceMsg] = useState<string | null>(null);
-  const micOk = useRef(false);        // bu oturumda mikrofon doğrulandı: tekrar izin istenmez
+  const micOk = useRef(false);        // bu dokunuşta mikrofon doğrulandı: tanıma "not-allowed" derse izin değil hizmet sorunudur
   const preparing = useRef(false);    // çift dokunuşta iki izin isteği açılmasın
   const [speakOn, setSpeakOn] = useState(true);
   const recRef = useRef<SR | null>(null);
@@ -277,12 +277,11 @@ export function QuickOrder({ products, myDealerId }: { products: OrderProduct[];
     const browser = detectBrowser(navigator.userAgent);
     preparing.current = true;
     setVoiceMsg(null);
-    const { issue, verified } = micOk.current
-      ? { issue: null, verified: true }
-      : await ensureMic(browserVoiceEnv(!!SRC));
+    // Her dokunuşta durum yeniden okunur (izin verilmişse soru sorulmaz); ayar sonradan değiştiyse doğru mesaj çıkar
+    const { issue, verified } = await ensureMic(browserVoiceEnv(!!SRC));
     preparing.current = false;
     if (issue || !SRC) { micOk.current = false; setVoiceMsg(voiceMessage(issue ?? "unsupported", browser)); return; }
-    if (verified) micOk.current = true;
+    micOk.current = verified;
     try { window.speechSynthesis?.cancel(); } catch { /* yok */ }
     const rec = new SRC();
     rec.lang = "tr-TR"; rec.interimResults = false; rec.continuous = false; rec.maxAlternatives = 1;
@@ -295,7 +294,6 @@ export function QuickOrder({ products, myDealerId }: { products: OrderProduct[];
     };
     rec.onerror = (e) => {
       const kind = classifySpeechError(e.error, micOk.current);
-      if (kind === "denied") micOk.current = false;   // ayar sonradan kapatıldıysa bir sonraki dokunuşta yeniden kontrol
       if (kind !== "aborted") setVoiceMsg(voiceMessage(kind, browser));
       setListening(false);
     };

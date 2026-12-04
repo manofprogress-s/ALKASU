@@ -33,6 +33,7 @@ export function classifyMediaError(name: string | undefined): VoiceIssue {
     case "SecurityError": return "policy";
     case "NotFoundError": case "DevicesNotFoundError": case "OverconstrainedError": return "no-mic";
     case "NotReadableError": case "TrackStartError": case "AbortError": return "busy";
+    case "NotSupportedError": case "TypeError": return "unsupported";   // izin penceresi olmayan uygulama içi tarayıcı vb.
     default: return "busy";
   }
 }
