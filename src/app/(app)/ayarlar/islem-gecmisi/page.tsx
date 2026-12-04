@@ -32,7 +32,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   const rows = (data ?? []) as { id: number; at: string; user_name: string | null; action: string; table_name: string | null; record_id: string | null; old_data: Record<string, unknown> | null; new_data: Record<string, unknown> | null }[];
   return (
     <div className="space-y-3">
-      <PageHeader title="İşlem geçmişi" subtitle="Kim, ne zaman, neyi değiştirdi" />
+      <PageHeader back="/ayarlar" title="İşlem geçmişi" subtitle="Kim, ne zaman, neyi değiştirdi" />
       {error ? <Alert>{error.message}</Alert> : null}
       <ul className="divide-y divide-border rounded-2xl border border-border bg-surface">
         {rows.map((r) => (

@@ -42,7 +42,7 @@ export default async function RoutingLogPage({ searchParams }: { searchParams: P
   const chip = (on: boolean) => `inline-flex h-9 items-center rounded-full border px-3 text-sm ${on ? "border-brand bg-brand-soft text-brand" : "border-border bg-surface"}`;
   return (
     <div className="space-y-4">
-      <PageHeader title="Sevkiyat yönlendirmeleri" subtitle="Özel yönlendirmeler sevkiyat sorumlusunun inisiyatifindedir; gerekçesiyle kaydedilir ve değiştirilemez." />
+      <PageHeader back="/siparisler" title="Sevkiyat yönlendirmeleri" subtitle="Özel yönlendirmeler sevkiyat sorumlusunun inisiyatifindedir; gerekçesiyle kaydedilir ve değiştirilemez." />
       <div className="flex gap-2">
         <Link href="/siparisler/yonlendirmeler" className={chip(!all)}>Özel yönlendirmeler</Link>
         <Link href="/siparisler/yonlendirmeler?tumu=1" className={chip(all)}>Tümü</Link>

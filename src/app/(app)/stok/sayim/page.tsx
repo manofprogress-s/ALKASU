@@ -21,7 +21,7 @@ export default async function CountsPage() {
   const open = rows.find((r) => r.status === "acik" || r.status === "onayda");
   return (
     <div className="space-y-4">
-      <PageHeader title="Sayım" subtitle="Sayan kişi onaya gönderir; farklar iki yönetici onayından sonra stoğa yansır" />
+      <PageHeader back="/stok" title="Sayım" subtitle="Sayan kişi onaya gönderir; farklar iki yönetici onayından sonra stoğa yansır" />
       {open ? (
         <Link href={`/stok/sayim/${open.id}`} className="block rounded-2xl bg-brand p-4 text-center font-semibold text-white">
           Sayım #{open.no} · {open.status === "onayda" ? (ctx.role === "yonetici" ? "fark raporu ve onay" : "yönetim onayında") : "devam et"}

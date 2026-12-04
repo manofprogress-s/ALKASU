@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import {
   Banknote, BarChart3, Boxes, ClipboardList, Factory, Route, FileText, Home, LogOut, Menu, Receipt, Settings, ShoppingCart, Tag, Truck, Users, Wallet, X, type LucideIcon,
 } from "lucide-react";
@@ -10,6 +10,8 @@ import { canAccess, ROLE_LABELS, type Role } from "@/lib/roles";
 import { NAV } from "./nav";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { OfflineBadge } from "@/components/offline/offline-badge";
+import { NavTracker } from "./nav-tracker";
+import { confirmLeave } from "@/lib/unsaved";
 
 const ICONS: Record<string, LucideIcon> = {
   home: Home, cart: ShoppingCart, receipt: Receipt, boxes: Boxes, users: Users, truck: Truck, tag: Tag,
@@ -41,7 +43,7 @@ export function AppShell({ role, blocked, name, title, business, children }: { r
           <Link
             key={n.href}
             href={n.href}
-            onClick={() => setMenu(false)}
+            onClick={(e) => { if (!confirmLeave()) { e.preventDefault(); return; } setMenu(false); }}
             className={cn(
               "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px]",
               active(n.href) ? "bg-brand-soft font-semibold text-brand" : "text-text hover:bg-surface-2",
@@ -67,6 +69,7 @@ export function AppShell({ role, blocked, name, title, business, children }: { r
 
   return (
     <div className="min-h-dvh md:flex">
+      <Suspense fallback={null}><NavTracker /></Suspense>
       {/* Masaüstü yan menü */}
       <aside className="no-print sticky top-0 hidden h-dvh w-60 shrink-0 flex-col justify-between border-r border-border bg-surface p-3 md:flex">
         <div>
@@ -96,7 +99,7 @@ export function AppShell({ role, blocked, name, title, business, children }: { r
         {mobileItems.map((n) => {
           const Icon = ICONS[n.icon] ?? Home;
           return (
-            <Link key={n.href} href={n.href} className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px]", active(n.href) ? "text-brand" : "text-muted")}>
+            <Link key={n.href} href={n.href} onClick={(e) => { if (!confirmLeave()) e.preventDefault(); }} className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px]", active(n.href) ? "text-brand" : "text-muted")}>
               <Icon className="h-6 w-6" />
               {n.label}
             </Link>

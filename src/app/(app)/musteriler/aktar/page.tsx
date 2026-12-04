@@ -10,7 +10,7 @@ export default async function SubscriberImportRoute() {
   if (ctx.role !== "yonetici") redirect("/musteriler");
   return (
     <div className="space-y-4">
-      <PageHeader title="Abone listesi yükle" subtitle="Eski sistemden alınan abone listesi (Excel). Aynı liste tekrar yüklenirse kayıtlar abone numarasıyla güncellenir, çift kayıt açılmaz." />
+      <PageHeader back="/musteriler" title="Abone listesi yükle" subtitle="Eski sistemden alınan abone listesi (Excel). Aynı liste tekrar yüklenirse kayıtlar abone numarasıyla güncellenir, çift kayıt açılmaz." />
       <SubscriberImport />
     </div>
   );

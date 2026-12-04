@@ -111,7 +111,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className="space-y-4">
-      <PageHeader
+      <PageHeader back="/siparisler"
         title={`Sipariş #${o.no}`}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">

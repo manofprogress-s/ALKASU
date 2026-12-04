@@ -29,7 +29,7 @@ export default function PendingSales() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Gönderilmemiş satışlar" subtitle="Bu cihazda bekleyen çevrimdışı satışlar" actions={<Button onClick={sendNow}>Şimdi gönder</Button>} />
+      <PageHeader back="/satislar" title="Gönderilmemiş satışlar" subtitle="Bu cihazda bekleyen çevrimdışı satışlar" actions={<Button onClick={sendNow}>Şimdi gönder</Button>} />
       {stale.length > 0 ? <Alert tone="warn">{stale.length} satış 72 saatten eski (C-04). Gönderimden önce kontrol edin.</Alert> : null}
       {items.length === 0 ? <Empty>Bekleyen satış yok.</Empty> : null}
       {items.map((q) => (

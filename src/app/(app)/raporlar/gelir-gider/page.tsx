@@ -74,7 +74,7 @@ export default async function ProfitPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Gelir-gider" subtitle="Aylık ve haftalık gelir, gider, brüt ve net kâr"
+      <PageHeader back="/raporlar" title="Gelir-gider" subtitle="Aylık ve haftalık gelir, gider, brüt ve net kâr"
         actions={<Link href={`/giderler?ay=${ay}`} className="inline-flex h-11 items-center rounded-xl border border-border bg-surface px-4">Giderler</Link>} />
       <ChipBar>
         <Chip href="/raporlar">Satış raporları</Chip>

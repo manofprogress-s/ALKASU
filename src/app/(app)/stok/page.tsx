@@ -32,6 +32,12 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
   if (sp.hiz) rows = rows.filter((r) => r.speed === sp.hiz);
   const isAdmin = ctx.role === "yonetici";
   const value = all.reduce((s, r) => s + Number(r.stock_value ?? 0), 0);
+  const withQ = (qs: string) => {
+    const p = new URLSearchParams(qs);
+    if (sp.q) p.set("q", sp.q);
+    const s = p.toString();
+    return `/stok${s ? `?${s}` : ""}`;
+  };
   const tab = (href: string, label: string, active: boolean) => (
     <Chip href={href} active={active}>{label}</Chip>
   );
@@ -62,10 +68,11 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
         {isAdmin ? <Stat label="Stok değeri (maliyet)" value={formatTRY(value)} /> : null}
       </div>
       <div className="no-print mb-3 flex flex-wrap gap-2">
-        {tab("/stok", "Tümü", !sp.durum && !sp.hiz)}
-        {tab("/stok?durum=uyari", "Uyarılar", sp.durum === "uyari")}
-        {tab("/stok?hiz=hizli", "Hızlı", sp.hiz === "hizli")}
-        {tab("/stok?hiz=yavas", "Yavaş", sp.hiz === "yavas")}
+        {/* Sekme değişince arama korunur */}
+        {tab(withQ(""), "Tümü", !sp.durum && !sp.hiz)}
+        {tab(withQ("durum=uyari"), "Uyarılar", sp.durum === "uyari")}
+        {tab(withQ("hiz=hizli"), "Hızlı", sp.hiz === "hizli")}
+        {tab(withQ("hiz=yavas"), "Yavaş", sp.hiz === "yavas")}
       </div>
       <SearchBox placeholder="Ürün ara" />
       <DataTable
@@ -86,6 +93,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
           { key: "speed", label: "Hız", render: (r) => (r.speed ? <Badge tone={r.speed === "hizli" ? "ok" : r.speed === "yavas" ? "warn" : "neutral"}>{SPEED[r.speed]}</Badge> : "—") },
           ...(isAdmin ? [{ key: "val", label: "Değer", align: "right" as const, render: (r: Row) => formatTRY(r.stock_value) }] : []),
         ]}
+        empty={sp.q ? `"${sp.q}" ile eşleşen ürün yok` : sp.durum || sp.hiz ? "Bu filtrede ürün yok" : "Ürün yok"}
       />
     </div>
   );

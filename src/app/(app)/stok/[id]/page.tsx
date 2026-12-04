@@ -25,7 +25,7 @@ export default async function StockHistory({ params }: { params: Promise<{ id: s
   const rows = (mv ?? []) as { id: number; qty: number; type: string; note: string | null; created_at: string; created_by: string | null }[];
   return (
     <div className="space-y-4">
-      <PageHeader title={p.name} subtitle={`${p.code} · stok hareketleri`}
+      <PageHeader back="/stok" title={p.name} subtitle={`${p.code} · stok hareketleri`}
         actions={editor ? (
           <Link href={`/urunler/${id}`} className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand px-4 font-medium text-white">
             <Pencil className="h-4 w-4" /> Ürün bilgilerini düzenle

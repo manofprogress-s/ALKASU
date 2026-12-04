@@ -33,7 +33,7 @@ export default async function CountPage({ params }: { params: Promise<{ id: stri
   const st = COUNT_STATUS[c.status as CountStatus] ?? COUNT_STATUS.acik;
   return (
     <div className="space-y-4">
-      <PageHeader title={`Sayım #${c.no}`} subtitle={`${c.scope === "tam" ? "Tam sayım" : "Kısmi sayım"} · ${formatDateTime(c.started_at)}${c.note ? ` · ${c.note}` : ""}`}
+      <PageHeader back="/stok/sayim" title={`Sayım #${c.no}`} subtitle={`${c.scope === "tam" ? "Tam sayım" : "Kısmi sayım"} · ${formatDateTime(c.started_at)}${c.note ? ` · ${c.note}` : ""}`}
         actions={<Badge tone={st.tone}>{st.label}</Badge>} />
       <CountSheet countId={id} countNo={c.no} status={c.status} lines={rows} isAdmin={ctx.role === "yonetici"} canSelfApprove={ctx.role !== "yonetici" && (await myGrants()).includes("stok")} approval={approval}
         decidedText={c.decided_at ? formatDateTime(c.decided_at) : null} />

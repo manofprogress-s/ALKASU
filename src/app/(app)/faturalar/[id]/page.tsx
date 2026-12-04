@@ -52,7 +52,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const errors = v.issues.filter((i) => i.level === "error").length;
   return (
     <div className="space-y-4">
-      <PageHeader
+      <PageHeader back="/faturalar"
         title={`Fatura kaydı F-${v.no}`}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">

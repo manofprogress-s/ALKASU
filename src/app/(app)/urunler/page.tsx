@@ -8,6 +8,7 @@ import { can } from "@/lib/roles";
 import { SearchBox } from "@/components/ui/search-box";
 import { ProductImageQuick } from "@/components/products/product-image";
 import { ProductActiveToggle } from "@/components/products/product-active";
+import { searchKey } from "@/lib/catalog";
 
 export const metadata = { title: "Ürünler" };
 
@@ -28,7 +29,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     .order("name");
   // Arama yapılırken pasif ürünler de (Pasif rozetiyle) bulunur (D-116)
   if (!sp.pasif && !sp.q) q = q.eq("active", true);
-  if (sp.q) q = q.or(`name.ilike.%${sp.q.replace(/[%,()]/g, "")}%,code.ilike.%${sp.q.replace(/[%,()]/g, "")}%`);
+  // Arama Türkçe karakter ve büyük/küçük harf duyarsız: ad, kod, marka ve kategori (ürün sayısı az, sunucuda süzülür)
   const [{ data }, { data: levels }, { count: passive }] = await Promise.all([
     q,
     supabase.from("stock_levels").select("product_id, qty").eq("business_id", ctx.businessId),
@@ -36,7 +37,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     supabase.from("products").select("id", { count: "exact", head: true }).eq("business_id", ctx.businessId).eq("active", false),
   ]);
   const stock = new Map((levels ?? []).map((l: { product_id: string; qty: number }): [string, number] => [l.product_id, l.qty]));
-  const rows = (data ?? []) as unknown as Row[];
+  const k = sp.q ? searchKey(sp.q.trim()) : "";
+  const rows = ((data ?? []) as unknown as Row[])
+    .filter((r) => !k || searchKey(`${r.name} ${r.code} ${r.brands?.name ?? ""} ${r.categories?.name ?? ""}`).includes(k));
   const admin = can(ctx.role, "productEdit");
   const [toggler, editor] = await Promise.all([canPrice(), canProduct()]);   // aktif/pasif (F-41), ürün kartı (F-42)
 
@@ -92,7 +95,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
           ...(admin ? [{ key: "image", label: "Görsel", align: "center" as const, interactive: true, className: "w-12 py-1",
             render: (r: Row) => <ProductImageQuick productId={r.id} productName={r.name} path={r.image_path} /> }] : []),
         ]}
-        empty={admin ? "Henüz ürün yok. Excel şablonuyla toplu aktarabilir veya tek tek ekleyebilirsiniz." : "Ürün yok"}
+        empty={k ? `"${sp.q}" ile eşleşen ürün yok` : admin ? "Henüz ürün yok. Excel şablonuyla toplu aktarabilir veya tek tek ekleyebilirsiniz." : "Ürün yok"}
       />
     </div>
   );

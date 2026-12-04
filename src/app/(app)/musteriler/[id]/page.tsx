@@ -3,10 +3,10 @@ import { notFound } from "next/navigation";
 import { canPrice, requirePermission, myGrants } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { Card, PageHeader, Stat } from "@/components/ui/card";
-import { formatDateTime, formatTRY } from "@/lib/format";
+import { addDaysISO, formatDateTime, formatTRY, todayISO } from "@/lib/format";
 import { CustomerForm, type AssigneeOption } from "@/components/customers/customer-form";
 import { Badge } from "@/components/ui/card";
-import { CHANNELS, PRICE_LISTS, type Channel, type PriceList } from "@/lib/roles";
+import { can, CHANNELS, PRICE_LISTS, type Channel, type PriceList } from "@/lib/roles";
 import { CustomerActions } from "@/components/customers/customer-actions";
 import { ContainerAdjust } from "@/components/customers/container-adjust";
 import { CustomerPrices } from "@/components/customers/customer-prices";
@@ -31,7 +31,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
     const assignees = await loadAssigneeOptions();
     return (
       <div className="space-y-4">
-        <PageHeader title="Yeni müşteri" />
+        <PageHeader back="/musteriler" title="Yeni müşteri" />
         <CustomerForm initial={null} defaultChannel={(await searchParams).kanal} canSetLimit={ctx.role === "yonetici"} assignees={assignees} />
       </div>
     );
@@ -78,7 +78,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
 
   return (
     <div className="space-y-4">
-      <PageHeader
+      <PageHeader back="/musteriler"
         title={c.name}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
@@ -88,7 +88,18 @@ export default async function CustomerPage({ params, searchParams }: { params: P
             {c.regions ? <span className="text-xs">Bölge: {c.regions}</span> : null}
           </span>
         }
-        actions={<Link href={`/siparisler/yeni?musteri=${c.id}`} className="inline-flex h-11 items-center rounded-xl bg-brand px-4 font-medium text-white">Sipariş gir</Link>}
+        actions={
+          <>
+            {/* S-20: tek dokunuşla bu müşterinin satış ve siparişleri (son 90 gün / tümü) */}
+            {can(ctx.role, "viewSales") ? (
+              <Link href={`/satislar?musteri=${c.id}&from=${addDaysISO(todayISO(), -89)}&to=${todayISO()}`} className="inline-flex h-11 items-center rounded-xl border border-border bg-surface px-4">Satışları</Link>
+            ) : null}
+            {can(ctx.role, "orders") ? (
+              <Link href={`/siparisler?musteri=${c.id}`} className="inline-flex h-11 items-center rounded-xl border border-border bg-surface px-4">Siparişleri</Link>
+            ) : null}
+            <Link href={`/siparisler/yeni?musteri=${c.id}`} className="inline-flex h-11 items-center rounded-xl bg-brand px-4 font-medium text-white">Sipariş gir</Link>
+          </>
+        }
       />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Veresiye bakiyesi" value={formatTRY(summary.balance)} tone={summary.balance > 0 ? "warn" : undefined} />

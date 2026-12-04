@@ -68,7 +68,7 @@ export default async function ProductEditPage({ params }: { params: Promise<{ id
 
   return (
     <div className="space-y-4">
-      <PageHeader title={isNew ? "Yeni ürün" : value!.name} subtitle={avgCost !== null ? `Ortalama maliyet: ${formatTRY(avgCost)} / ${value!.base_unit_name.toLocaleLowerCase("tr-TR")}` : undefined} />
+      <PageHeader back="/urunler" title={isNew ? "Yeni ürün" : value!.name} subtitle={avgCost !== null ? `Ortalama maliyet: ${formatTRY(avgCost)} / ${value!.base_unit_name.toLocaleLowerCase("tr-TR")}` : undefined} />
       {!isNew && !value!.active ? (
         <Alert tone="warn">Bu ürün pasif: satış, sipariş, mağaza ve özel fiyat ekranlarında görünmez. Kullanılacaksa aşağıdan &quot;Aktif&quot; işaretleyip kaydedin.</Alert>
       ) : null}

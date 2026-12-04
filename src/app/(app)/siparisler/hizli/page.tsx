@@ -16,7 +16,7 @@ export default async function QuickOrderPage() {
   const products = await loadOrderProducts(supabase, ctx.businessId, { noContainers: true });
   return (
     <div>
-      <PageHeader title="Hızlı sipariş gir" subtitle="Müşteri → adres → ürün → oluştur" />
+      <PageHeader back="/siparisler" title="Hızlı sipariş gir" subtitle="Müşteri → adres → ürün → oluştur" />
       <QuickOrder products={products} myDealerId={ctx.customerId} />
     </div>
   );

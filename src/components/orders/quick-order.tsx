@@ -14,6 +14,7 @@ import type { OrderProduct } from "@/lib/orders";
 import type { PriceList } from "@/lib/roles";
 import { KIND_LABEL, quickOptions, resolveOption, summaryText, type QuickOption } from "@/lib/quick-order";
 import { lowConfidence, normalizeTr, parseCommand, trailingNumber, type Command, type ProductKind } from "@/lib/voice-command";
+import { useUnsavedGuard } from "@/lib/unsaved";
 
 interface Cust {
   id: string; code: string; name: string; phone: string | null; address: string | null; district: string | null;
@@ -85,6 +86,7 @@ export function QuickOrder({ products, myDealerId }: { products: OrderProduct[];
     .map((o) => ({ ...o, qty: m[o.unitId] ?? 0, total: (o.price ?? 0) * (m[o.unitId] ?? 0) }));
   const lines = linesOf(qty);
   const total = lines.reduce((s, l) => s + l.total, 0);
+  useUnsavedGuard(lines.length > 0 && !done && !saving);   // N-02
 
   function speak(text: string) {
     setSay(text);

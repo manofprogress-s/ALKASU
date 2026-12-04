@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requirePermission } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -60,9 +61,16 @@ export default async function SaleDetail({ params, searchParams }: { params: Pro
 
   return (
     <div className="space-y-4">
-      <PageHeader
+      <PageHeader back="/satislar"
         title={`Satış #${sale.no}`}
-        subtitle={`${formatDateTime(sale.sold_at)} · ${sale.customers?.name ?? "Perakende müşteri"}`}
+        subtitle={
+          <>
+            {formatDateTime(sale.sold_at)} ·{" "}
+            {sale.customers && can(ctx.role, "customers")
+              ? <Link href={`/musteriler/${sale.customers.id}`} className="text-brand">{sale.customers.name}</Link>
+              : sale.customers?.name ?? "Perakende müşteri"}
+          </>
+        }
         actions={
           <span className="flex gap-1">
             {sale.status === "iptal" ? <Badge tone="danger">İptal edildi</Badge> : <Badge tone="ok">Tamamlandı</Badge>}

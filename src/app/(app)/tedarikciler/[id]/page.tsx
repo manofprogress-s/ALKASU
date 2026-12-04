@@ -12,7 +12,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
   if (id === "yeni") {
     return (
       <div className="space-y-4">
-        <PageHeader title="Yeni tedarikçi" />
+        <PageHeader back="/tedarikciler" title="Yeni tedarikçi" />
         <SupplierForm initial={null} />
       </div>
     );
@@ -22,7 +22,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
   if (!s) notFound();
   return (
     <div className="space-y-4">
-      <PageHeader
+      <PageHeader back="/tedarikciler"
         title={s.name}
         subtitle={s.contact_name ?? undefined}
         actions={<Link href="/mal-kabul/yeni" className="inline-flex h-11 items-center rounded-xl border border-border bg-surface px-4">Mal kabul</Link>}

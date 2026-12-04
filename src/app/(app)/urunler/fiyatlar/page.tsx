@@ -53,7 +53,7 @@ export default async function PriceListsPage() {
   }
   return (
     <div className="space-y-4">
-      <PageHeader
+      <PageHeader back="/urunler"
         title="Fiyat listeleri"
         subtitle="KDV dahil, birim başına. Gel al: dükkân fiyatı. Eve teslim: ev müşterisinin siparişleri (boşsa gel al + 40). Kurumsal: kurumsal kartlar (boşsa gel al × 1,5; firmaya özel fiyat önce gelir). Bayi/palet boşsa gel al."
       />

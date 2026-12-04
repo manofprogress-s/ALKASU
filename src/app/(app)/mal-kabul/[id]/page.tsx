@@ -28,7 +28,7 @@ export default async function PurchaseDetail({ params }: { params: Promise<{ id:
   const total = [...costs.values()].reduce((s, c) => s + Number(c.line_total), 0);
   return (
     <div className="space-y-4">
-      <PageHeader title={`Mal kabul #${p.no}`} subtitle={`${p.suppliers?.name ?? "Tedarikçi yok"} · ${formatDate(p.doc_date)}${p.doc_no ? ` · ${p.doc_no}` : ""}`}
+      <PageHeader back="/mal-kabul" title={`Mal kabul #${p.no}`} subtitle={`${p.suppliers?.name ?? "Tedarikçi yok"} · ${formatDate(p.doc_date)}${p.doc_no ? ` · ${p.doc_no}` : ""}`}
         actions={p.status === "onaylandi" ? <Badge tone="ok">Onaylandı</Badge> : <Badge tone="warn">Fiyat onayı bekliyor</Badge>} />
       {p.status === "onay_bekliyor" && ctx.role === "yonetici" ? (
         <ApproveCosts purchaseId={p.id} items={p.purchase_items.map((i) => ({ id: i.id, name: i.products.name, unit: i.product_units.name, qty: i.qty, free: i.free_qty }))} />

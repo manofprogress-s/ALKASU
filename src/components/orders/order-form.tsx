@@ -18,6 +18,7 @@ import { Search, X } from "lucide-react";
 import { CartBar, ShopCatalog, ShopGrid, type Qty } from "@/components/shop/shop-catalog";
 import { staffItems } from "@/lib/staff-catalog";
 import { rankCustomers, rowToOrderCustomer, type CustomerSearchRow, type DealerHint, type OrderCustomerHit } from "@/lib/customer-search";
+import { useUnsavedGuard } from "@/lib/unsaved";
 
 export interface OrderFormValue {
   id: string;
@@ -104,6 +105,10 @@ export function OrderForm({
   const [prodQuery, setProdQuery] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // N-02: kaydedilmemiş değişiklik varken geri / menü geçişi onay ister
+  const formSig = JSON.stringify([customerId, address, note, deliveryDate, lines.map((l) => [l.productId, l.unitId, l.qty, l.manualPrice])]);
+  const [baseSig] = useState(formSig);
+  useUnsavedGuard(formSig !== baseSig && !saving);
 
   const allCustomers = fixedCustomer ? [fixedCustomer] : picked ? [picked, ...customers] : customers;
   const customer = allCustomers.find((c) => c.id === customerId) ?? null;

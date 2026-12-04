@@ -42,7 +42,7 @@ export default async function NewOrderPage({ searchParams }: { searchParams: Pro
   const backdate = await canBackdate();   // O-30: geçmiş tarihli sipariş (en fazla 14 gün)
   return (
     <div>
-      <PageHeader title={onBehalf ? "Bayi siparişi gir" : "Yeni sipariş"} subtitle={onBehalf ? "Müşteri seçin ve siparişin hangi bayi adına girildiğini belirtin" : undefined} />
+      <PageHeader back="/siparisler" title={onBehalf ? "Bayi siparişi gir" : "Yeni sipariş"} subtitle={onBehalf ? "Müşteri seçin ve siparişin hangi bayi adına girildiğini belirtin" : undefined} />
       <OrderForm
         products={products}
         customers={formCustomers}

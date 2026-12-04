@@ -57,7 +57,7 @@ export default async function PriceApprovalsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Fiyat onayları" subtitle={admin ? "Personelin fiyat değişiklikleri onayınızla yürürlüğe girer" : "Fiyat değişiklikleriniz kurucu onayından sonra yürürlüğe girer"} />
+      <PageHeader back="/urunler" title="Fiyat onayları" subtitle={admin ? "Personelin fiyat değişiklikleri onayınızla yürürlüğe girer" : "Fiyat değişiklikleriniz kurucu onayından sonra yürürlüğe girer"} />
       <Card>
         <h2 className="font-semibold">Onay bekleyen ({pending.length})</h2>
         {pending.length === 0 ? <p className="py-3 text-sm text-muted">Bekleyen istek yok.</p> : (

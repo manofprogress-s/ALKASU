@@ -42,7 +42,7 @@ export async function CustomerStatusPage({ businessId, base, sp, isAdmin, dealer
 
   return (
     <div className="space-y-4">
-      <PageHeader
+      <PageHeader back={base.replace(/\/durum$/, "")}
         title="Müşteri durum raporu"
         subtitle="Kimin suyu bitmek üzere, kim uzun süredir almıyor: listeden arayın, sonucu yazın."
         actions={!dealer ? <Link href="/musteriler" className="inline-flex h-11 items-center rounded-xl border border-border bg-surface px-4">Müşteri listesi</Link> : undefined}

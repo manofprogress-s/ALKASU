@@ -37,7 +37,7 @@ export default async function EditOrderPage({ params }: { params: Promise<{ id: 
   const backdate = await canBackdate();   // O-30: geçmiş tarihli sipariş (en fazla 14 gün)
   return (
     <div>
-      <PageHeader title={correction ? `Sipariş #${o.no} düzelt (teslim edilmiş)` : `Sipariş #${o.no} düzenle`} />
+      <PageHeader back={`/siparisler/${id}`} title={correction ? `Sipariş #${o.no} düzelt (teslim edilmiş)` : `Sipariş #${o.no} düzenle`} />
       <OrderForm
         products={products}
         customers={dealer ? dealer.customers : isSelf ? [] : customers}

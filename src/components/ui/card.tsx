@@ -1,15 +1,18 @@
 import type { HTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { BackButton } from "./back-button";
 
 export function Card({ className, ...p }: HTMLAttributes<HTMLDivElement>) {
   return <div className={cn("rounded-2xl border border-border bg-surface p-4", className)} {...p} />;
 }
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+/** Sayfa başlığı. `back`: alt ekranlarda standart geri butonu; değer, doğrudan açılışta gidilecek üst ekrandır (N-01). */
+export function PageHeader({ title, subtitle, actions, back }: { title: string; subtitle?: ReactNode; actions?: ReactNode; back?: string }) {
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="text-xl font-semibold md:text-2xl">{title}</h1>
+      <div className="min-w-0">
+        {back ? <BackButton fallback={back} /> : null}
+        <h1 className="text-xl font-semibold break-words md:text-2xl">{title}</h1>
         {subtitle ? <p className="text-sm text-muted">{subtitle}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}

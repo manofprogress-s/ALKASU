@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/toast";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { errorMessage } from "@/lib/errors";
 import { parseAmount } from "@/lib/format";
+import { useUnsavedGuard } from "@/lib/unsaved";
 
 export interface CustomerValue {
   id?: string; code: string; name: string; phone: string | null; address: string | null; tax_no: string | null; note: string | null;
@@ -34,6 +35,9 @@ export function CustomerForm({ initial, canSetLimit, assignees = [], defaultChan
   const [limit, setLimit] = useState(String(v.credit_limit).replace(".", ","));
   const [saving, setSaving] = useState(false);
   const [informed, setInformed] = useState(false);
+  const formSig = JSON.stringify([v, limit]);
+  const [savedSig, setSavedSig] = useState(formSig);
+  useUnsavedGuard(formSig !== savedSig && !saving);
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof CustomerValue>(k: K, val: CustomerValue[K]) => setV((x) => ({ ...x, [k]: val }));
 
@@ -56,6 +60,7 @@ export function CustomerForm({ initial, canSetLimit, assignees = [], defaultChan
     setSaving(false);
     if (error) return setError(errorMessage(error));
     if (!v.id && informed) await recordNotice(data as string);
+    setSavedSig(formSig);
     toast("Müşteri kaydedildi", "ok");
     if (!v.id) router.push(`/musteriler/${data}`);
     else router.refresh();

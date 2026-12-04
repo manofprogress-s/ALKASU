@@ -47,6 +47,13 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const count = sp.borclu ? Number(debtRows[0]?.total ?? 0) : plainCount;
   const list = (cs ?? []) as Row[];
   const ids = list.map((c) => c.id);
+  // Sekme (kanal/borçlu) değişince arama korunur, sayfa başa döner
+  const qHref = (qs: string) => {
+    const p = new URLSearchParams(qs);
+    if (sp.q?.trim()) p.set("q", sp.q.trim());
+    const s = p.toString();
+    return `/musteriler${s ? `?${s}` : ""}`;
+  };
   const canMessage = ctx.role === "yonetici" || ctx.role === "satis" || ctx.role === "sevkiyat";
   const [{ data: bal }, { data: cont }, { data: msgs }] = ids.length
     ? await Promise.all([
@@ -83,12 +90,12 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
           </span>
         } />
       <ChipBar className="mb-3">
-        <Chip href="/musteriler" active={!sp.borclu && !sp.kanal && !sp.fatura}>Tümü</Chip>
-        <Chip href="/musteriler?borclu=1" active={!!sp.borclu}>Borçlular</Chip>
-        <Chip href="/musteriler?kanal=perakende" active={sp.kanal === "perakende"}>Ev müşterileri</Chip>
-        <Chip href="/musteriler?kanal=bayi" active={sp.kanal === "bayi"}>Bayiler</Chip>
-        <Chip href="/musteriler?kanal=kurumsal" active={sp.kanal === "kurumsal"}>Kurumsal</Chip>
-        <Chip href="/musteriler?fatura=eksik" active={!!sp.fatura} tone="warn">Vergi no eksik</Chip>
+        <Chip href={qHref("")} active={!sp.borclu && !sp.kanal && !sp.fatura}>Tümü</Chip>
+        <Chip href={qHref("borclu=1")} active={!!sp.borclu}>Borçlular</Chip>
+        <Chip href={qHref("kanal=perakende")} active={sp.kanal === "perakende"}>Ev müşterileri</Chip>
+        <Chip href={qHref("kanal=bayi")} active={sp.kanal === "bayi"}>Bayiler</Chip>
+        <Chip href={qHref("kanal=kurumsal")} active={sp.kanal === "kurumsal"}>Kurumsal</Chip>
+        <Chip href={qHref("fatura=eksik")} active={!!sp.fatura} tone="warn">Vergi no eksik</Chip>
       </ChipBar>
       <SearchBox placeholder="Ad, kod veya telefon" />
       <DataTable rows={rows} rowKey={(r) => r.id} onRowClick={(r) => `/musteriler/${r.id}`} mobileTitle={(r) => r.name}
@@ -114,7 +121,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
                 consent: r.marketing_consent, lastMessage: lastMsg.get(r.id) ?? null }} />
             ) }] : []),
         ]}
-        empty="Müşteri yok" />
+        empty={sp.q?.trim() ? `"${sp.q.trim()}" ile eşleşen müşteri yok` : "Müşteri yok"} />
       {total > PAGE ? (
         <div className="mt-3 flex items-center justify-between text-sm">
           {page > 0 ? <Link href={pageHref(page - 1)} className="text-brand">← Önceki</Link> : <span />}

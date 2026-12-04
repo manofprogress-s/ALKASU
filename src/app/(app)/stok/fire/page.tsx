@@ -20,7 +20,7 @@ export default async function WastePage() {
   const rows = (data ?? []) as unknown as { id: string; qty: number; base_qty: number; reason: string; note: string | null; created_at: string; products: { name: string; base_unit_name: string }; product_units: { name: string } | null }[];
   return (
     <div className="space-y-4">
-      <PageHeader title="Fire / hasar" />
+      <PageHeader back="/stok" title="Fire / hasar" />
       <WasteForm products={products} />
       <h2 className="font-semibold">Son kayıtlar</h2>
       <DataTable rows={rows} rowKey={(r) => r.id} mobileTitle={(r) => r.products.name}

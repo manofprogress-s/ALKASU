@@ -10,6 +10,7 @@ import { useToast } from "@/components/ui/toast";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { errorMessage } from "@/lib/errors";
 import { parseAmount } from "@/lib/format";
+import { useUnsavedGuard } from "@/lib/unsaved";
 
 export interface ProductFormValue {
   id?: string;
@@ -48,9 +49,12 @@ export function ProductForm({ initial, brands, categories, containers }: {
   const [price, setPrice] = useState(str(v.base_price));
   const [unitPrices, setUnitPrices] = useState(v.units.map((u) => str(u.price)));
   const [dep, setDep] = useState(str(v.deposit_amount));
+  const formSig = JSON.stringify([v, price, unitPrices, dep]);
+  const [savedSig, setSavedSig] = useState(formSig);
   const [brandList, setBrandList] = useState(brands);
   const [catList, setCatList] = useState(categories);
   const [saving, setSaving] = useState(false);
+  useUnsavedGuard(formSig !== savedSig && !saving);
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof ProductFormValue>(k: K, val: ProductFormValue[K]) => setV((x) => ({ ...x, [k]: val }));
 
@@ -122,6 +126,7 @@ export function ProductForm({ initial, brands, categories, containers }: {
       sent = !!count;
     }
     setSaving(false);
+    setSavedSig(formSig);
     toast(sent ? "Yaptığınız işlem Kurucu onayına gönderilmiştir." : "Ürün kaydedildi", "ok");
     router.push(v.id ? `/urunler/${data}` : "/urunler");
     router.refresh();

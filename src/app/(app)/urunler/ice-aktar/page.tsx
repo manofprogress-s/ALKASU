@@ -8,7 +8,7 @@ export default async function ImportPage() {
   await requirePermission("productEdit");
   return (
     <div className="space-y-4">
-      <PageHeader title="Excel'den aktar" subtitle="Ürünler, müşteriler ve müşterideki damacanalar" />
+      <PageHeader back="/urunler" title="Excel'den aktar" subtitle="Ürünler, müşteriler ve müşterideki damacanalar" />
       <ImportWizard />
     </div>
   );

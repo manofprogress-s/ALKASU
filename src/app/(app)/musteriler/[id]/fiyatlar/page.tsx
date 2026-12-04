@@ -26,7 +26,7 @@ export default async function CustomerPricesPage({ params }: { params: Promise<{
   const prices = Object.fromEntries(((cp ?? []) as { unit_id: string; price: number }[]).map((r) => [r.unit_id, Number(r.price)]));
   return (
     <div>
-      <PageHeader
+      <PageHeader back={`/musteriler/${id}`}
         title={`Özel fiyatlar · ${c.name}`}
         subtitle={`${c.code} · normal fiyat: ${PRICE_LISTS[c.price_list as PriceList]} listesi`}
       />

@@ -15,7 +15,7 @@ export default async function ShopLayoutPage() {
   const items = toShopItems((data ?? []) as CatalogRow[]);
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title="Mağaza düzeni" subtitle="Müşterinin sipariş ekranında hangi ürün nerede görünsün"
+      <PageHeader back="/urunler" title="Mağaza düzeni" subtitle="Müşterinin sipariş ekranında hangi ürün nerede görünsün"
         actions={<Link href="/urunler" className="inline-flex h-11 items-center rounded-xl border border-border bg-surface px-4">Ürünler</Link>} />
       {error ? <Alert>{error.message}</Alert> : items.length === 0 ? (
         <Alert tone="warn">Fiyatı girilmiş aktif ürün yok. Ürünler’den fiyat girin.</Alert>

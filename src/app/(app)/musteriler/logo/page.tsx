@@ -10,7 +10,7 @@ export default async function LogoFirmsRoute() {
   if (ctx.role !== "yonetici") redirect("/musteriler");
   return (
     <div className="space-y-4">
-      <PageHeader
+      <PageHeader back="/musteriler"
         title="İşbaşı müşteri eşleştirme"
         subtitle="Logo İşbaşı’ndaki carileri ALKASU kartlarına bağlar: fatura gönderilirken İşbaşı’nda aynı müşteri ikinci kez açılmaz, boş fatura bilgileri dolar. Logo’ya hiçbir şey gönderilmez."
       />

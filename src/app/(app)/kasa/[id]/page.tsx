@@ -14,7 +14,7 @@ export default async function ClosedSession({ params }: { params: Promise<{ id: 
   const s = data as Record<string, unknown> & { movements: Record<string, number> };
   return (
     <div className="space-y-4">
-      <PageHeader title={`Kasa günü #${s.no}`} subtitle={`${formatDateTime(s.opened_at as string)} – ${formatDateTime(s.closed_at as string)}`} />
+      <PageHeader back="/kasa" title={`Kasa günü #${s.no}`} subtitle={`${formatDateTime(s.opened_at as string)} – ${formatDateTime(s.closed_at as string)}`} />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Beklenen" value={formatTRY(s.expected_cash as number)} />
         <Stat label="Sayılan" value={formatTRY(s.counted_cash as number)} />

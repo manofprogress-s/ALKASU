@@ -15,7 +15,7 @@ export default async function NewPurchase() {
   ]);
   return (
     <div className="space-y-4">
-      <PageHeader title="Yeni mal kabul" subtitle={ctx.role === "yonetici" ? "Alış fiyatlarını girerseniz kayıt anında onaylanır" : "Alış fiyatlarını yönetici onaylar"} />
+      <PageHeader back="/mal-kabul" title="Yeni mal kabul" subtitle={ctx.role === "yonetici" ? "Alış fiyatlarını girerseniz kayıt anında onaylanır" : "Alış fiyatlarını yönetici onaylar"} />
       <PurchaseForm products={products} suppliers={(suppliers ?? []) as { id: string; name: string }[]} />
     </div>
   );

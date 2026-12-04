@@ -53,7 +53,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
           { key: "a", label: "Adres", hideOnMobile: true, render: (r) => <span className="line-clamp-1">{r.address ?? "—"}</span> },
           { key: "l", label: "Konum", render: (r) => (r.latitude !== null ? <Badge tone="ok">Var</Badge> : <span className="text-muted">—</span>) },
         ]}
-        empty="Tedarikçi yok"
+        empty={sp.q ? `"${sp.q}" ile eşleşen tedarikçi yok` : "Tedarikçi yok"}
       />
     </div>
   );
