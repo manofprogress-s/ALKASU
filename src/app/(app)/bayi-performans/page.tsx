@@ -82,7 +82,7 @@ export default async function DealerPerformancePage({ searchParams }: { searchPa
         <Alert>Veri yüklenemedi, bu yüzden grafik gösterilmiyor (bu sıfır satış anlamına gelmez): {error.message}. Sayfayı yenileyip tekrar deneyin.</Alert>
       ) : (
         <>
-          {!dealers.length ? <Alert tone="info">Kanalı “Bayi” olan müşteri kartı yok.</Alert> : null}
+          {!dealers.length ? <Alert tone="brand">Kanalı “Bayi” olan müşteri kartı yok.</Alert> : null}
           <div className="grid gap-4 lg:grid-cols-2">
             {GROUPS.map((g) => {
               const gb = blocks.filter((b) => b.grp === g.key);
