@@ -15,6 +15,7 @@ import type { PriceList } from "@/lib/roles";
 import { KIND_LABEL, quickOptions, resolveOption, summaryText, type QuickOption } from "@/lib/quick-order";
 import { lowConfidence, normalizeTr, parseCommand, trailingNumber, type Command, type ProductKind } from "@/lib/voice-command";
 import { useUnsavedGuard } from "@/lib/unsaved";
+import { browserVoiceEnv, classifySpeechError, detectBrowser, ensureMic, voiceMessage } from "@/lib/voice-permission";
 
 interface Cust {
   id: string; code: string; name: string; phone: string | null; address: string | null; district: string | null;
@@ -41,14 +42,6 @@ function getSR(): (new () => SR) | null {
   const w = window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
-const SR_ERRORS: Record<string, string> = {
-  "not-allowed": "Mikrofon izni verilmedi. Tarayıcı ayarlarından bu siteye mikrofon izni verin.",
-  "service-not-allowed": "Bu cihazda ses tanıma kullanılamıyor. Dokunarak devam edin.",
-  "no-speech": "Ses algılanmadı. Mikrofona dokunup tekrar söyleyin.",
-  "audio-capture": "Mikrofon bulunamadı.",
-  network: "Ses tanıma için internet bağlantısı gerekiyor.",
-  aborted: "Dinleme durduruldu.",
-};
 
 /** B-22/B-24: bayi hızlı sipariş — büyük, sade ekran; sesli komut isteğe bağlı, her kayıt ve kapatma açık onayla. */
 export function QuickOrder({ products, myDealerId }: { products: OrderProduct[]; myDealerId: string }) {
@@ -75,6 +68,8 @@ export function QuickOrder({ products, myDealerId }: { products: OrderProduct[];
   const [listening, setListening] = useState(false);
   const [heard, setHeard] = useState("");
   const [voiceMsg, setVoiceMsg] = useState<string | null>(null);
+  const micOk = useRef(false);        // bu oturumda mikrofon doğrulandı: tekrar izin istenmez
+  const preparing = useRef(false);    // çift dokunuşta iki izin isteği açılmasın
   const [speakOn, setSpeakOn] = useState(true);
   const recRef = useRef<SR | null>(null);
   useEffect(() => () => recRef.current?.abort(), []);
@@ -274,10 +269,20 @@ export function QuickOrder({ products, myDealerId }: { products: OrderProduct[];
     speak(`${n} ${o.unitName.toLocaleLowerCase("tr-TR")} ${o.label} eklendi. Başka ürün söyleyin ya da “oluştur” deyin.`);
   }
 
-  function listen() {
-    const SRC = getSR();
-    if (!SRC) { setVoiceMsg("Bu tarayıcı sesli komutu desteklemiyor. Dokunarak devam edin (Chrome önerilir)."); return; }
+  // B-25: izin, dokunuş anında ve yalnızca gerekirse istenir; hata türleri ayrı mesajlarla gösterilir
+  async function listen() {
     if (listening) { recRef.current?.abort(); return; }
+    if (preparing.current) return;
+    const SRC = getSR();
+    const browser = detectBrowser(navigator.userAgent);
+    preparing.current = true;
+    setVoiceMsg(null);
+    const { issue, verified } = micOk.current
+      ? { issue: null, verified: true }
+      : await ensureMic(browserVoiceEnv(!!SRC));
+    preparing.current = false;
+    if (issue || !SRC) { micOk.current = false; setVoiceMsg(voiceMessage(issue ?? "unsupported", browser)); return; }
+    if (verified) micOk.current = true;
     try { window.speechSynthesis?.cancel(); } catch { /* yok */ }
     const rec = new SRC();
     rec.lang = "tr-TR"; rec.interimResults = false; rec.continuous = false; rec.maxAlternatives = 1;
@@ -285,14 +290,23 @@ export function QuickOrder({ products, myDealerId }: { products: OrderProduct[];
       const alt = e.results[0]?.[0];
       const text = alt?.transcript ?? "";
       setHeard(text);
-      if (!text.trim() || lowConfidence(alt?.confidence)) { speak("Tam anlayamadım. Tekrar söyler misiniz?"); return; }
+      if (!text.trim() || lowConfidence(alt?.confidence)) { setVoiceMsg(voiceMessage("not-understood", browser)); speak("Tam anlayamadım. Tekrar söyler misiniz?"); return; }
       void handle(parseCommand(text, brands), text);
     };
-    rec.onerror = (e) => { setVoiceMsg(SR_ERRORS[e.error] ?? `Ses tanıma hatası: ${e.error}`); setListening(false); };
+    rec.onerror = (e) => {
+      const kind = classifySpeechError(e.error, micOk.current);
+      if (kind === "denied") micOk.current = false;   // ayar sonradan kapatıldıysa bir sonraki dokunuşta yeniden kontrol
+      if (kind !== "aborted") setVoiceMsg(voiceMessage(kind, browser));
+      setListening(false);
+    };
     rec.onend = () => setListening(false);
     recRef.current = rec;
     setVoiceMsg(null); setHeard(""); setListening(true);
-    try { rec.start(); } catch { setListening(false); setVoiceMsg("Mikrofon başlatılamadı."); }
+    try { rec.start(); } catch {
+      setListening(false);
+      // İzin penceresi uzun sürerse bazı tarayıcılar dokunuş süresini aşmış sayar: izin artık var, yeniden dokunmak yeter
+      setVoiceMsg(verified ? "Mikrofon hazır. Konuşmak için mikrofona tekrar dokunun." : voiceMessage("busy", browser));
+    }
   }
 
   // ---- Ekran ----
@@ -317,7 +331,7 @@ export function QuickOrder({ products, myDealerId }: { products: OrderProduct[];
       {/* Ses çubuğu */}
       <Card className="space-y-2">
         <div className="flex items-center gap-3">
-          <button type="button" onClick={listen} aria-label={listening ? "Dinlemeyi durdur" : "Sesli komut"}
+          <button type="button" onClick={() => void listen()} aria-label={listening ? "Dinlemeyi durdur" : "Sesli komut"}
             className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-white shadow ${listening ? "animate-pulse bg-danger" : hasSR ? "bg-brand" : "bg-muted"}`}>
             {hasSR ? <Mic className="h-8 w-8" /> : <MicOff className="h-8 w-8" />}
           </button>
