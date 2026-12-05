@@ -106,9 +106,7 @@ export function SalesDashboard({ period, lines, prevLines, firstAt, profit }: {
               { key: "kar", label: "Brüt kâr", value: ps.gross, display: fmt(ps.gross, "rev"), color: "#2f9e44" },
             ]} />
             {ps.missingLines ? (
-              <button type="button" onClick={() => setD3(d3 === "eksik" ? null : "eksik")} className="self-start text-[11px] leading-4 font-medium text-warn [font-size:11px]">
-                ⚠ {ps.missingLines} satırda maliyet eksik (0 sayıldı) — göster
-              </button>
+              <button type="button" onClick={() => setD3(d3 === "eksik" ? null : "eksik")} className="self-start text-[11px] leading-4 font-medium text-warn"><span className="text-[11px]">⚠ {ps.missingLines} satırda maliyet eksik (0 sayıldı) — göster</span></button>
             ) : null}
           </>
         ) : prodTotals.length ? (
