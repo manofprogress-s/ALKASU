@@ -54,26 +54,24 @@ export function SalesDashboard({ period, lines, prevLines, firstAt, profit }: {
   return (
     <div className="grid gap-2 lg:grid-cols-3">
       <PerfCard
-        title={<>Satış trendi <span className="font-normal text-muted">· {metric === "rev" ? "ciro, KDV dahil" : "miktar"}</span></>}
-        right={<span title={cmp.note} className={cmp.pct === null ? "text-muted" : cmp.pct >= 0 ? "font-semibold text-ok" : "font-semibold text-danger"}>{cmp.pct === null ? "—" : fmtPct(cmp.pct)}</span>}
+        title={<>Satış trendi <span className="font-normal text-muted">· {metric === "rev" ? "ciro (KDV dahil)" : "miktar"}</span></>}
+        right={<>
+          <b className="text-base tabular-nums">{fmt(total, metric)}</b>
+          {metric === "qty" && unit ? <span className="text-xs text-muted">{unitLabel(unit)}</span> : null}
+          <span title={cmp.note} className={cmp.pct === null ? "text-muted" : cmp.pct >= 0 ? "font-semibold text-ok" : "font-semibold text-danger"}>{cmp.pct === null ? "—" : fmtPct(cmp.pct)}</span>
+        </>}
         controls={<>
           <Seg label="Ürün grubu" value={grp} onChange={(g) => { setGrp(g); setD1(null); setD2(null); setD3(null); }} options={GROUPS.map((g) => ({ key: g.key, label: GROUP_SHORT[g.key] }))} />
           <Seg label="Metrik" value={metric} onChange={setMetric} options={[{ key: "qty", label: "Adet" }, { key: "rev", label: "₺" }]} />
+          {metric === "qty" && units.length > 1 ? (
+            <span className="text-xs"><select aria-label="Birim (birimler ayrı sayılır)" value={unit ?? ""} onChange={(e) => setUnitSel({ ...unitSel, [grp]: e.target.value })}
+              className="h-6 rounded border border-border bg-surface px-1">
+              {units.map((u) => <option key={u} value={u}>{unitLabel(u)}</option>)}
+            </select></span>
+          ) : null}
         </>}
         detail={d1 !== null ? `${bucketLabel(d1)}: ${f(trend[d1]!)}` : cmp.pct === null ? cmp.note : `Önceki dönem (${period.prevLabel}): ${f(sum(prev, metric))}`}
       >
-        <div className="flex min-w-0 items-baseline gap-1.5">
-          <span className="text-xl font-semibold tabular-nums">{fmt(total, metric)}</span>
-          {metric === "qty" ? (
-            units.length > 1 ? (
-              <select aria-label="Birim" value={unit ?? ""} onChange={(e) => setUnitSel({ ...unitSel, [grp]: e.target.value })}
-                className="h-6 rounded border border-border bg-surface px-1 text-xs">
-                {units.map((u) => <option key={u} value={u}>{unitLabel(u)}</option>)}
-              </select>
-            ) : <span className="text-sm text-muted">{unit ? unitLabel(unit) : ""}</span>
-          ) : null}
-          {metric === "qty" && units.length > 1 ? <span className="truncate text-[11px] text-muted">birimler ayrı sayılır</span> : null}
-        </div>
         <MiniBars buckets={period.buckets} stacks={[{ key: "t", label: "Toplam", color: "var(--color-brand)", values: trend }]} active={d1} onPick={setD1} fmt={fShort} />
       </PerfCard>
 
@@ -90,17 +88,17 @@ export function SalesDashboard({ period, lines, prevLines, firstAt, profit }: {
       </PerfCard>
 
       <PerfCard
-        title={view3 === "fin" ? <>Finansal performans <span className="font-normal text-muted">· tüm ürünler</span></> : <>Ürünler <span className="font-normal text-muted">· {GROUPS.find((g) => g.key === grp)!.label}</span></>}
-        controls={ps ? <Seg label="Görünüm" value={view3} onChange={(v) => { setView3(v); setD3(null); }} options={[{ key: "fin", label: "Finans" }, { key: "urun", label: "Ürünler" }]} /> : undefined}
+        title={view3 === "fin" ? <>Finansal <span className="font-normal text-muted">· tüm ürünler</span></> : <>Ürünler <span className="font-normal text-muted">· {GROUPS.find((g) => g.key === grp)!.label}</span></>}
+        right={ps ? <Seg label="Görünüm" value={view3} onChange={(v) => { setView3(v); setD3(null); }} options={[{ key: "fin", label: "Finans" }, { key: "urun", label: "Ürünler" }]} /> : undefined}
         detail={view3 === "fin" && ps
           ? (d3 === "eksik" ? `Maliyeti eksik: ${ps.missingProducts.join(", ")}` : "KDV dahil · işletme giderleri dahil değil (net kâr değildir) · bayi kâr payı: kayıtlı kural yok")
           : d3 ? `${d3}: ${f(prodTotals.find((p) => p.key === d3)?.value ?? 0)} · önceki ${f(prevProd.get(d3) ?? 0)}` : metric === "qty" ? "Miktar seçili birimde; ürüne dokunun" : "Ürüne dokunun: önceki dönem"}
       >
         {view3 === "fin" && ps ? (
           <>
-            <div className="flex items-baseline gap-4">
-              <div><div className="text-[11px] text-muted">Brüt kâr</div><div className={`text-xl font-semibold tabular-nums ${ps.gross >= 0 ? "text-ok" : "text-danger"}`}>{fmt(ps.gross, "rev")}</div></div>
-              <div><div className="text-[11px] text-muted">Brüt kâr marjı</div><div className="text-xl font-semibold tabular-nums">{ps.margin === null ? "—" : `%${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 }).format(ps.margin)}`}</div></div>
+            <div className="flex items-baseline gap-3 text-xs text-muted">
+              <span>Brüt kâr <b className={`text-base tabular-nums ${ps.gross >= 0 ? "text-ok" : "text-danger"}`}>{fmt(ps.gross, "rev")}</b></span>
+              <span>Marj <b className="text-base tabular-nums text-text">{ps.margin === null ? "—" : `%${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 }).format(ps.margin)}`}</b></span>
             </div>
             <HBars rows={[
               { key: "ciro", label: "Ciro", value: ps.revenue, display: fmt(ps.revenue, "rev"), color: "#0a6fb8" },
@@ -108,7 +106,7 @@ export function SalesDashboard({ period, lines, prevLines, firstAt, profit }: {
               { key: "kar", label: "Brüt kâr", value: ps.gross, display: fmt(ps.gross, "rev"), color: "#2f9e44" },
             ]} />
             {ps.missingLines ? (
-              <button type="button" onClick={() => setD3(d3 === "eksik" ? null : "eksik")} className="self-start text-[11px] font-medium text-warn">
+              <button type="button" onClick={() => setD3(d3 === "eksik" ? null : "eksik")} className="self-start text-[11px] leading-4 font-medium text-warn">
                 ⚠ {ps.missingLines} satırda maliyet eksik (0 sayıldı) — göster
               </button>
             ) : null}

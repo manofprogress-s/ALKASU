@@ -52,15 +52,18 @@ export function DealerDashboard({ period, lines, prevLines, firstAt, profit, dea
   return (
     <div className="grid gap-2 lg:grid-cols-3">
       <PerfCard
-        title={<>Bayi karşılaştırması <span className="font-normal text-muted">· {metric === "rev" ? "alım cirosu, KDV dahil" : "alım miktarı"}</span></>}
-        right={<span title={cmp.note} className={cmp.pct === null ? "text-muted" : cmp.pct >= 0 ? "font-semibold text-ok" : "font-semibold text-danger"}>{cmp.pct === null ? "—" : fmtPct(cmp.pct)}</span>}
+        title={<>Bayiler <span className="font-normal text-muted">· {metric === "rev" ? "alım ₺" : "alım"}</span></>}
+        right={<>
+          <b className="text-base tabular-nums">{fmt(total, metric)}</b>
+          <span title={cmp.note} className={cmp.pct === null ? "text-muted" : cmp.pct >= 0 ? "font-semibold text-ok" : "font-semibold text-danger"}>{cmp.pct === null ? "—" : fmtPct(cmp.pct)}</span>
+        </>}
         controls={<>
           <Seg label="Ürün grubu" value={grp} onChange={(g) => { setGrp(g); setD1(null); setD2(null); }} options={GROUPS.map((g) => ({ key: g.key, label: GROUP_SHORT[g.key] }))} />
           <Seg label="Metrik" value={metric} onChange={setMetric} options={[{ key: "qty", label: "Adet" }, { key: "rev", label: "₺" }]} />
           {metric === "qty" && units.length > 1 ? (
-            <select aria-label="Birim" value={unit ?? ""} onChange={(e) => setUnitSel({ ...unitSel, [grp]: e.target.value })} className="h-6 rounded border border-border bg-surface px-1 text-xs">
+            <span className="text-xs"><select aria-label="Birim (birimler ayrı sayılır)" value={unit ?? ""} onChange={(e) => setUnitSel({ ...unitSel, [grp]: e.target.value })} className="h-6 rounded border border-border bg-surface px-1">
               {units.map((u) => <option key={u} value={u}>{unitLabel(u)}</option>)}
-            </select>
+            </select></span>
           ) : null}
         </>}
         detail={d1 ? `${name(d1)}: ${f(byDealer.find((x) => x.key === d1)?.value ?? 0)} · önceki dönem ${f(prevByDealer.get(d1) ?? 0)}` : cmp.pct === null ? cmp.note : `Toplam ${f(total)} · önceki dönem (${period.prevLabel}) ${f(sum(prev, metric))}`}
@@ -100,7 +103,7 @@ export function DealerDashboard({ period, lines, prevLines, firstAt, profit, dea
                 key: d.id, label: d.name, value: s.revenue, display: fmt(s.revenue, "rev"), sub: s.margin === null ? undefined : `%${s.margin}`,
                 segments: [{ color: "#8a94a6", value: Math.min(s.cogs, s.revenue) }, { color: "#2f9e44", value: Math.max(0, s.gross) }],
               }))} />
-              {all.missingLines ? <button type="button" onClick={() => setD3(d3 === "eksik" ? null : "eksik")} className="self-start text-[11px] font-medium text-warn">⚠ {all.missingLines} satırda maliyet eksik (0 sayıldı) — göster</button> : null}
+              {all.missingLines ? <button type="button" onClick={() => setD3(d3 === "eksik" ? null : "eksik")} className="self-start text-[11px] leading-4 font-medium text-warn">⚠ {all.missingLines} satırda maliyet eksik (0 sayıldı) — göster</button> : null}
             </>
           ) : <Empty />}
         </PerfCard>

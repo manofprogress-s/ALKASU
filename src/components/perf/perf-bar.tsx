@@ -46,7 +46,7 @@ export function PerfBar({ base, tab, showDealer, view, from, to, label, today }:
           <span className="w-full text-[11px] text-muted">En çok 400 gün. ≤14 gün günlük, ≤14 hafta haftalık, üstü aylık gösterilir.</span>
         </form>
       ) : null}
-      <p className="mt-1 truncate text-[11px] text-muted">{label}</p>
+      <p className="mt-0.5 truncate text-[11px] leading-4 text-muted">{label}</p>
     </div>
   );
 }

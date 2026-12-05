@@ -10,11 +10,12 @@ export function Seg<K extends string>({ options, value, onChange, label }: {
   options: { key: K; label: string; disabled?: boolean }[]; value: K; onChange: (k: K) => void; label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex shrink-0 rounded-lg bg-surface-2 p-0.5">
+    // Not: globals.css'te button "font: inherit" olduğu için yazı boyutu kapsayıcıda verilir
+    <div role="radiogroup" aria-label={label} className="inline-flex shrink-0 rounded-lg bg-surface-2 p-0.5 text-xs leading-none">
       {options.map((o) => (
         <button key={o.key} type="button" role="radio" aria-checked={value === o.key} disabled={o.disabled}
           onClick={() => onChange(o.key)}
-          className={cn("h-6 rounded-md px-2 text-xs font-medium whitespace-nowrap disabled:opacity-40",
+          className={cn("h-6 rounded-md px-2 font-medium whitespace-nowrap disabled:opacity-40",
             value === o.key ? "bg-surface text-text shadow-sm" : "text-muted")}>
           {o.label}
         </button>
@@ -28,20 +29,20 @@ export function PerfCard({ title, right, controls, detail, children }: {
   title: ReactNode; right?: ReactNode; controls?: ReactNode; detail?: ReactNode; children: ReactNode;
 }) {
   return (
-    <section className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-border bg-surface p-2.5">
+    <section className="flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-surface p-2.5">
       <div className="flex min-w-0 items-baseline justify-between gap-2">
         <h2 className="min-w-0 truncate text-[13px] font-semibold">{title}</h2>
-        {right ? <div className="shrink-0 text-right text-[13px]">{right}</div> : null}
+        {right ? <div className="flex shrink-0 items-baseline gap-1.5 text-right text-[13px]">{right}</div> : null}
       </div>
       {controls ? <div className="flex min-w-0 flex-wrap items-center gap-1">{controls}</div> : null}
       {children}
-      <div className="min-h-4 truncate text-[11px] text-muted" aria-live="polite">{detail}</div>
+      <div className="min-h-4 truncate text-[11px] leading-4 text-muted" aria-live="polite">{detail}</div>
     </section>
   );
 }
 
 export interface Stack { key: string; label: string; color: string; values: number[] }
-const CHART_H = "h-[clamp(56px,11dvh,150px)] lg:h-40";
+const CHART_H = "h-[clamp(52px,9.5dvh,150px)] lg:h-40";
 
 /** Dönem çubukları; birden fazla seri varsa yığılmış. Devam eden dönem açık tonla. */
 export function MiniBars({ buckets, stacks, active, onPick, fmt }: {
@@ -121,11 +122,11 @@ export interface HRow { key: string; label: string; value: number; display: stri
 export function HBars({ rows, onPick, active }: { rows: HRow[]; onPick?: (r: HRow) => void; active?: string | null }) {
   const max = Math.max(1, ...rows.map((r) => Math.abs(r.value)));
   return (
-    <ul className="space-y-1">
+    <ul className="space-y-0.5 text-xs">
       {rows.map((r) => (
         <li key={r.key}>
           <button type="button" onClick={() => onPick?.(r)}
-            className={cn("grid w-full grid-cols-[minmax(0,6.5rem)_1fr_auto] items-center gap-2 rounded text-left text-xs", active === r.key && "bg-surface-2")}>
+            className={cn("grid h-[18px] w-full grid-cols-[minmax(0,6.5rem)_1fr_auto] items-center gap-2 rounded text-left", active === r.key && "bg-surface-2")}>
             <span className="truncate">{r.label}</span>
             <span className="flex h-2.5 overflow-hidden rounded-full bg-surface-2">
               {r.segments ? r.segments.map((s, i) => (
