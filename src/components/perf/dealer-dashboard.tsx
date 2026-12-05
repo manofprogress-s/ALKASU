@@ -103,7 +103,7 @@ export function DealerDashboard({ period, lines, prevLines, firstAt, profit, dea
                 key: d.id, label: d.name, value: s.revenue, display: fmt(s.revenue, "rev"), sub: s.margin === null ? undefined : `%${s.margin}`,
                 segments: [{ color: "#8a94a6", value: Math.min(s.cogs, s.revenue) }, { color: "#2f9e44", value: Math.max(0, s.gross) }],
               }))} />
-              {all.missingLines ? <button type="button" onClick={() => setD3(d3 === "eksik" ? null : "eksik")} className="self-start text-[11px] leading-4 font-medium text-warn">⚠ {all.missingLines} satırda maliyet eksik (0 sayıldı) — göster</button> : null}
+              {all.missingLines ? <button type="button" onClick={() => setD3(d3 === "eksik" ? null : "eksik")} className="self-start text-[11px] leading-4 font-medium text-warn [font-size:11px]">⚠ {all.missingLines} satırda maliyet eksik (0 sayıldı) — göster</button> : null}
             </>
           ) : <Empty />}
         </PerfCard>
