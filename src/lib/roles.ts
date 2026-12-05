@@ -40,7 +40,8 @@ export const PERMISSIONS = {
   approveOrders: ["yonetici", "satis", "sevkiyat"],
   routes: ["yonetici", "satis", "sevkiyat", "bayi"],
   orderAssign: ["yonetici", "satis", "sevkiyat"],
-  dealerPerformance: ["yonetici", "satis", "sevkiyat"],   // D-130: bayi satış miktarları (tutar yok)
+  salesPerformance: ["yonetici", "sevkiyat"],   // D-131: genel satış performansı (miktar + ciro); finans katmanı "profit"
+  dealerPerformance: ["yonetici"],               // D-131: bayi karşılaştırması; personele kişiye özel "bayi_performans" yetkisiyle açılır
   deliver: ["yonetici", "satis", "sevkiyat"],
   myAccount: ["bayi", "musteri"],
   dealerCustomers: ["bayi"],
@@ -57,10 +58,15 @@ export function can(role: Role | null | undefined, p: Permission): boolean {
 export type Area = "kasa" | "raporlar";
 export const PERMISSION_AREA: Partial<Record<Permission, Area>> = { cash: "kasa", reports: "raporlar", profit: "raporlar" };
 
-/** Rol yetkisi + kişiye özel kapalı alan birlikte: menü, sayfa ve bağlantılar bununla karar verir. */
-export function canAccess(role: Role | null | undefined, blocked: readonly string[] | null | undefined, p: Permission): boolean {
+/** Rol dışında kişiye özel yetkiyle (member_grants) açılabilen izinler; aynı kural veritabanında da var */
+export const PERMISSION_GRANT: Partial<Record<Permission, string>> = { dealerPerformance: "bayi_performans" };
+
+/** Rol yetkisi + kişiye özel yetki + kişiye özel kapalı alan birlikte: menü, sayfa ve bağlantılar bununla karar verir. */
+export function canAccess(role: Role | null | undefined, blocked: readonly string[] | null | undefined, p: Permission, grants?: readonly string[]): boolean {
   const area = PERMISSION_AREA[p];
-  return can(role, p) && !(area && blocked?.includes(area));
+  const g = PERMISSION_GRANT[p];
+  const staff = role !== "bayi" && role !== "musteri";
+  return (can(role, p) || (!!role && staff && !!g && !!grants?.includes(g))) && !(area && blocked?.includes(area));
 }
 
 export const PRICE_LISTS = { perakende: "Gel al", bayi: "Bayi", palet: "Palet", kurumsal: "Kurumsal", ev: "Eve teslim" } as const;

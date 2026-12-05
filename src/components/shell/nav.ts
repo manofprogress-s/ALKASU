@@ -16,7 +16,7 @@ export const NAV: NavItem[] = [
   { href: "/rota", label: "Rota", icon: "route", perm: "routes", mobile: true },
   { href: "/hesabim", label: "Hesabım", icon: "account", perm: "myAccount", mobile: true },
   { href: "/satislar", label: "Satışlar", icon: "receipt", perm: "viewSales" },
-  { href: "/bayi-performans", label: "Bayi performansı", icon: "trend", perm: "dealerPerformance" },
+  { href: "/performans", label: "Performans", icon: "trend", perm: "salesPerformance" },
   { href: "/stok", label: "Stok", icon: "boxes", perm: "catalog", mobile: true },
   { href: "/musteriler", label: "Müşteriler", icon: "users", perm: "customers", mobile: true },
   { href: "/mal-kabul", label: "Mal kabul", icon: "truck", perm: "receiveGoods" },

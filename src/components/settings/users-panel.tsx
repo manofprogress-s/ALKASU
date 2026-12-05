@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { BadgeCheck, History, KeyRound, Package, Tag } from "lucide-react";
+import { BadgeCheck, History, KeyRound, Package, Tag, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert, Badge, Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
@@ -80,7 +80,7 @@ export function UsersPanel({ members, me, dealers }: { members: MemberRow[]; me:
                 {m.role === "musteri" && m.username ? `Telefon: 0${m.username}` : m.username ? `Kullanıcı adı: ${m.username}` : "E-posta ile giriş"}
                 {m.role === "bayi" && m.customer_id ? ` · Bayi: ${dealerName(m.customer_id)}` : ""}
               </span>
-              {(m.member_grants ?? []).map((g) => (
+              {(m.member_grants ?? []).filter((g) => g.grant_key !== "bayi_performans").map((g) => (
                 // Bitiş anı hariçtir (ör. 01.05.2027 00:00) → son geçerli gün bir saniye öncesi; geçerlilik veritabanında denetlenir
                 <span key={g.grant_key} className="block text-xs text-warn">
                   {g.grant_key === "siparis_duzeltme" ? "Kişisel yetki: teslim edilmiş sipariş düzeltme" : `Geçici yetki: ${g.grant_key === "stok" ? "onaysız stok güncelleme" : g.grant_key === "gecmis_kayit" ? "geçmiş bakiye düzeltme" : g.grant_key}`}
@@ -119,6 +119,16 @@ export function UsersPanel({ members, me, dealers }: { members: MemberRow[]; me:
                   <Package className="h-4 w-4" /> Ürün düzenleme: {m.can_product ? "Açık" : "Kapalı"}
                 </Button>
               ) : null}
+              {m.role === "satis" || m.role === "sevkiyat" ? (() => {
+                // D-131: bayi performansı sekmesi (geçici kapatma/açma; finansal veri bu yetkiyle de açılmaz)
+                const on = (m.member_grants ?? []).some((g) => g.grant_key === "bayi_performans");
+                return (
+                  <Button size="sm" variant={on ? "secondary" : "ghost"} title="Performans → Bayi sekmesi (miktar ve ciro; maliyet/kâr görünmez)"
+                    onClick={() => call("set_member_dealer_perf", { p_membership: m.id, p_on: !on }, { success: on ? "Bayi performansı kapatıldı" : "Bayi performansı açıldı" })}>
+                    <TrendingUp className="h-4 w-4" /> Bayi performansı: {on ? "Açık" : "Kapalı"}
+                  </Button>
+                );
+              })() : null}
               {m.role !== "musteri" ? (
                 <Button size="sm" variant="ghost" onClick={() => { setTitleFor(m); setTitle(m.title ?? ""); }}>
                   <BadgeCheck className="h-4 w-4" /> Unvan

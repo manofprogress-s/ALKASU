@@ -33,3 +33,17 @@ describe("kişiye özel kapalı alanlar (Y-14)", () => {
     );
   });
 });
+
+describe("performans panoları yetkisi (D-131)", () => {
+  it("sevkiyat satış performansını görür, finansı ve bayi sekmesini görmez", () => {
+    expect(canAccess("sevkiyat", HUSEYIN, "salesPerformance")).toBe(true);
+    expect(canAccess("sevkiyat", HUSEYIN, "profit")).toBe(false);
+    expect(canAccess("sevkiyat", HUSEYIN, "dealerPerformance")).toBe(false);
+  });
+  it("bayi sekmesi kişiye özel yetkiyle açılır; finans yetkiyle açılmaz; bayi/müşteri hesabına açılmaz", () => {
+    expect(canAccess("sevkiyat", HUSEYIN, "dealerPerformance", ["bayi_performans"])).toBe(true);
+    expect(canAccess("sevkiyat", HUSEYIN, "profit", ["bayi_performans"])).toBe(false);
+    expect(canAccess("bayi", [], "dealerPerformance", ["bayi_performans"])).toBe(false);
+    expect(canAccess("yonetici", [], "dealerPerformance")).toBe(true);
+  });
+});

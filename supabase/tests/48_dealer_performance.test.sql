@@ -48,7 +48,13 @@ returns table(dealer_id uuid, bucket date, grp text, unit text, qty bigint) lang
   select * from public.dealer_performance(test.biz(), '2026-11-27 00:00+03', '2026-12-05 00:00+03', p_bucket, p_measure, p_dealer) $$;
 grant execute on all functions in schema test to authenticated;
 
--- Sevkiyat personeli (Hüseyin rolü)
+-- D-131: sevkiyat rolü bayi performansını varsayılan olarak göremez; yönetici kişiye özel yetkiyle açar
+select test.login('00000000-0000-0000-0000-0000000000f2');
+select test.throws($$select * from test.dp('day', 'alim')$$, '%yetki%', 'Sevkiyat: yetki verilmeden bayi performansı kapalı');
+select test.throws($$select public.set_member_dealer_perf((select id from public.memberships where user_id = auth.uid()), true)$$, '%yetki%', 'Kendine yetki veremez');
+select test.login(test.u_admin());
+select public.set_member_dealer_perf((select id from public.memberships where user_id = '00000000-0000-0000-0000-0000000000f2'), true);
+-- Sevkiyat personeli (Hüseyin rolü), yetki verildikten sonra
 select test.login('00000000-0000-0000-0000-0000000000f2');
 select test.eq((select sum(qty)::int from test.dp('day', 'alim') where grp = 'damacana' and dealer_id = test.cust('B001')), 3, 'B001 damacana: iptal (7) ve boş kap sayılmaz');
 select test.eq((select sum(qty)::int from test.dp('day', 'alim') where grp = 'pet' and dealer_id = test.cust('B001')), 24, 'Koli → şişe (2×24) eksi 1 koli iade = 24');
