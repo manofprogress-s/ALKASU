@@ -25,6 +25,9 @@ export function useUnsavedGuard(isDirty: boolean): void {
   }, [id, isDirty]);
 }
 
+/** Açık formda kaydedilmemiş değişiklik var mı (soru sormadan) */
+export const hasUnsaved = (): boolean => dirty.size > 0;
+
 /** Kirli form yoksa ya da kullanıcı onaylarsa true */
 export function confirmLeave(): boolean {
   return dirty.size === 0 || window.confirm(MESSAGE);

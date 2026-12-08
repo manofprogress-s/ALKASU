@@ -275,12 +275,26 @@ export function QuickOrder({ products, myDealerId }: { products: OrderProduct[];
     if (preparing.current) return;
     const SRC = getSR();
     const browser = detectBrowser(navigator.userAgent);
+    // Ana ekrana eklenmiş uygulamada adres çubuğu yok: izin yolu ona göre anlatılır
+    const installed = window.matchMedia?.("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    // D-132: teşhis kaydı (hata türü ve tarayıcı bilgisi; ses veya konuşma metni gönderilmez)
+    const report = (kind: string, srError = "") => {
+      if (kind === "no-speech" || kind === "not-understood" || kind === "aborted") return;
+      void (async () => {
+        let perm = "";
+        try { perm = (await navigator.permissions.query({ name: "microphone" as PermissionName })).state; } catch { perm = "sorgulanamadi"; }
+        const doc = document as Document & { featurePolicy?: { allowsFeature(f: string): boolean } };
+        await supabaseBrowser().rpc("log_voice_issue", { p_business: ctx.businessId, p: {
+          issue: kind, sr_error: srError, perm, browser, installed, policy: doc.featurePolicy ? doc.featurePolicy.allowsFeature("microphone") : null, ua: navigator.userAgent,
+        } });
+      })().catch(() => { /* teşhis kaydı başarısızsa kullanıcıyı etkilemez */ });
+    };
     preparing.current = true;
     setVoiceMsg(null);
     // Her dokunuşta durum yeniden okunur (izin verilmişse soru sorulmaz); ayar sonradan değiştiyse doğru mesaj çıkar
     const { issue, verified } = await ensureMic(browserVoiceEnv(!!SRC));
     preparing.current = false;
-    if (issue || !SRC) { micOk.current = false; setVoiceMsg(voiceMessage(issue ?? "unsupported", browser)); return; }
+    if (issue || !SRC) { micOk.current = false; setVoiceMsg(voiceMessage(issue ?? "unsupported", browser, installed)); report(issue ?? "unsupported"); return; }
     micOk.current = verified;
     try { window.speechSynthesis?.cancel(); } catch { /* yok */ }
     const rec = new SRC();
@@ -289,12 +303,13 @@ export function QuickOrder({ products, myDealerId }: { products: OrderProduct[];
       const alt = e.results[0]?.[0];
       const text = alt?.transcript ?? "";
       setHeard(text);
-      if (!text.trim() || lowConfidence(alt?.confidence)) { setVoiceMsg(voiceMessage("not-understood", browser)); speak("Tam anlayamadım. Tekrar söyler misiniz?"); return; }
+      if (!text.trim() || lowConfidence(alt?.confidence)) { setVoiceMsg(voiceMessage("not-understood", browser, installed)); speak("Tam anlayamadım. Tekrar söyler misiniz?"); return; }
       void handle(parseCommand(text, brands), text);
     };
     rec.onerror = (e) => {
       const kind = classifySpeechError(e.error, micOk.current);
-      if (kind !== "aborted") setVoiceMsg(voiceMessage(kind, browser));
+      if (kind !== "aborted") setVoiceMsg(voiceMessage(kind, browser, installed));
+      report(kind, e.error);
       setListening(false);
     };
     rec.onend = () => setListening(false);
@@ -303,7 +318,8 @@ export function QuickOrder({ products, myDealerId }: { products: OrderProduct[];
     try { rec.start(); } catch {
       setListening(false);
       // İzin penceresi uzun sürerse bazı tarayıcılar dokunuş süresini aşmış sayar: izin artık var, yeniden dokunmak yeter
-      setVoiceMsg(verified ? "Mikrofon hazır. Konuşmak için mikrofona tekrar dokunun." : voiceMessage("busy", browser));
+      setVoiceMsg(verified ? "Mikrofon hazır. Konuşmak için mikrofona tekrar dokunun." : voiceMessage("busy", browser, installed));
+      report(verified ? "start-after-prompt" : "busy");
     }
   }
 

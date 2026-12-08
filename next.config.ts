@@ -10,6 +10,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // B-26: açık kalan (ana ekrana eklenmiş) uygulama yeni sürümü fark edip yenilensin
+  env: { NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_GIT_COMMIT_SHA ?? "dev" },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },

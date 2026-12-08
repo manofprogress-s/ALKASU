@@ -10,6 +10,7 @@ export type VoiceIssue =
   | "no-mic"        // mikrofon bulunamadı
   | "busy"          // mikrofon başka uygulamada (arama, kayıt) ya da donanım hatası
   | "service"       // tarayıcının ses tanıma hizmeti yok / kapalı (Samsung Internet, WebView)
+  | "speech-permission" // mikrofon açık ama ses tanıma hizmetinin kendi izni yok (Android: Google uygulaması, iPhone: Dikte/Konuşma Tanıma)
   | "network"       // ses tanıma sunucusuna erişilemedi
   | "no-speech"     // konuşma duyulmadı
   | "not-understood"// duyuldu ama anlaşılmadı
@@ -41,7 +42,9 @@ export function classifyMediaError(name: string | undefined): VoiceIssue {
 /** SpeechRecognition onerror kodu → sorun. "not-allowed" mikrofon zaten açık doğrulanmışsa izin değil hizmet sorunudur. */
 export function classifySpeechError(code: string, micVerified: boolean): VoiceIssue {
   switch (code) {
-    case "not-allowed": return micVerified ? "service" : "denied";
+    // Mikrofon bu sayfa için doğrulandıysa "not-allowed" tarayıcı izni değil, ses tanıma hizmetinin (Google uygulaması /
+    // iPhone Dikte) mikrofon veya konuşma tanıma izninin kapalı olduğu anlamına gelir (B-26)
+    case "not-allowed": return micVerified ? "speech-permission" : "denied";
     case "service-not-allowed": case "language-not-supported": return "service";
     case "audio-capture": return "no-mic";
     case "network": return "network";
@@ -51,6 +54,12 @@ export function classifySpeechError(code: string, micVerified: boolean): VoiceIs
   }
 }
 
+/** Ana ekrana eklenmiş uygulama (adres çubuğu yok): site izni Chrome ayarlarından açılır */
+const SETTINGS_INSTALLED: Partial<Record<Browser, string>> = {
+  "chrome-android": "ALKASU simgesine basılı tutun → Uygulama bilgisi → İzinler → Mikrofon → İzin ver. Orada yoksa: Chrome → ⋮ → Ayarlar → Site ayarları → Mikrofon → alkasu.vercel.app → İzin ver.",
+  samsung: "Samsung Internet → ☰ → Ayarlar → Siteler ve indirmeler → Site izinleri → Mikrofon → alkasu.vercel.app → İzin ver.",
+  ios: "iPhone Ayarlar → Safari → Mikrofon → “İzin Ver”. Ana ekrandaki ALKASU’yu kapatıp yeniden açın.",
+};
 const SETTINGS: Record<Browser, string> = {
   "chrome-android": "Chrome’da adres çubuğundaki kilit/ayar simgesine dokunun → İzinler → Mikrofon → İzin ver. Ardından telefon Ayarlar → Uygulamalar → Chrome → İzinler → Mikrofon’un da açık olduğundan emin olun.",
   samsung: "Samsung Internet’te ☰ Menü → Ayarlar → Siteler ve indirmeler → Site izinleri → Mikrofon → alkasu.vercel.app’e izin verin. Telefon Ayarlar → Uygulamalar → Samsung Internet → İzinler → Mikrofon da açık olmalı.",
@@ -61,19 +70,23 @@ const SETTINGS: Record<Browser, string> = {
 };
 
 /** Kullanıcıya gösterilecek açıklama (sorun + ne yapmalı) */
-export function voiceMessage(issue: VoiceIssue, browser: Browser): string {
+export function voiceMessage(issue: VoiceIssue, browser: Browser, installed = false): string {
+  const where = (installed && SETTINGS_INSTALLED[browser]) || SETTINGS[browser];
   switch (issue) {
     case "insecure": return "Sesli komut yalnızca güvenli (https) bağlantıda çalışır. Uygulamayı https://alkasu.vercel.app adresinden açın.";
     case "unsupported": return browser === "samsung" || browser === "webview" || browser === "firefox"
       ? "Bu tarayıcı sesli komutu desteklemiyor (mikrofon izniyle ilgili değil). Sayfayı Chrome ile açın ya da dokunarak devam edin."
       : "Bu tarayıcı sesli komutu desteklemiyor (mikrofon izniyle ilgili değil). Chrome’un güncel sürümünü kullanın ya da dokunarak devam edin.";
-    case "policy": return "Sesli komut bu sayfada engellendi (uygulama ayarı). Lütfen yöneticiye bildirin; bu arada dokunarak devam edin.";
-    case "denied": return `Mikrofon izni bu tarayıcıda kapalı. ${SETTINGS[browser]} Sonra mikrofona tekrar dokunun.`;
+    case "policy": return "Sesli komut bu sayfada engellendi. Uygulamayı tamamen kapatıp yeniden açın; sürerse yöneticiye bildirin. (kod: MIK-4)";
+    case "denied": return `Mikrofon izni bu tarayıcıda kapalı. ${where} Sonra mikrofona tekrar dokunun. (kod: MIK-1)`;
+    case "speech-permission": return browser === "ios"
+      ? "Mikrofon açık, ancak iPhone’da konuşma tanıma kapalı. Ayarlar → Genel → Klavye → Dikte’yi Etkinleştir’i açın; Ayarlar → Gizlilik ve Güvenlik → Konuşma Tanıma → Safari’ye izin verin. Sonra mikrofona tekrar dokunun. (kod: MIK-2)"
+      : "Mikrofon bu uygulamaya açık, ancak sesi yazıya çeviren Google uygulamasının mikrofon izni kapalı. Telefon Ayarlar → Uygulamalar → Google → İzinler → Mikrofon → “Uygulamayı kullanırken izin ver”. Sonra mikrofona tekrar dokunun. (kod: MIK-2)";
     case "no-mic": return "Mikrofon bulunamadı. Kulaklık/mikrofon bağlantısını kontrol edin.";
     case "busy": return "Mikrofon şu anda kullanılamıyor (telefon görüşmesi, ses kaydı ya da başka bir uygulama kullanıyor olabilir). Onu kapatıp tekrar deneyin.";
     case "service": return browser === "samsung" || browser === "webview"
-      ? "Bu tarayıcıda ses tanıma hizmeti çalışmıyor (mikrofon izni verilmiş olsa da). Sayfayı Chrome ile açın ya da dokunarak devam edin."
-      : "Ses tanıma hizmeti başlatılamadı. Telefonda Google uygulamasının ve “Google ses yazma / Konuşma Hizmetleri”nin açık ve güncel olduğundan emin olun ya da dokunarak devam edin.";
+      ? "Bu tarayıcıda ses tanıma hizmeti çalışmıyor (mikrofon izni verilmiş olsa da). Sayfayı Chrome ile açın ya da dokunarak devam edin. (kod: MIK-3)"
+      : "Ses tanıma hizmeti başlatılamadı. Telefonda Google uygulamasının açık ve güncel olduğundan emin olun (Play Store → Google → Güncelle) ya da dokunarak devam edin. (kod: MIK-3)";
     case "network": return "Ses tanıma için internet bağlantısı gerekiyor. Bağlantıyı kontrol edip tekrar deneyin.";
     case "no-speech": return "Ses algılanmadı. Mikrofona dokunup tekrar söyleyin.";
     case "not-understood": return "Tam anlayamadım. Mikrofona dokunup tekrar söyleyin.";

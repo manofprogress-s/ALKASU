@@ -10,6 +10,7 @@ import { NAV } from "./nav";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { OfflineBadge } from "@/components/offline/offline-badge";
 import { NavTracker } from "./nav-tracker";
+import { UpdateCheck } from "./update-check";
 import { confirmLeave } from "@/lib/unsaved";
 
 const ICONS: Record<string, LucideIcon> = {
@@ -69,6 +70,7 @@ export function AppShell({ role, blocked, name, title, business, children }: { r
   return (
     <div className="min-h-dvh md:flex">
       <Suspense fallback={null}><NavTracker /></Suspense>
+      <UpdateCheck />
       {/* Masaüstü yan menü */}
       <aside className="no-print sticky top-0 hidden h-dvh w-60 shrink-0 flex-col justify-between border-r border-border bg-surface p-3 md:flex">
         <div>

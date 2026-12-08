@@ -78,8 +78,10 @@ describe("mikrofon izni akışı (B-25)", () => {
 });
 
 describe("konuşma tanıma hataları", () => {
-  it("mikrofon doğrulanmışken 'not-allowed' izin değil, ses tanıma hizmeti sorunudur", () => {
-    expect(classifySpeechError("not-allowed", true)).toBe("service");
+  it("mikrofon doğrulanmışken 'not-allowed' tarayıcı izni değil, ses tanıma hizmetinin kendi iznidir (B-26)", () => {
+    expect(classifySpeechError("not-allowed", true)).toBe("speech-permission");
+    expect(voiceMessage("speech-permission", "chrome-android")).toContain("Google → İzinler → Mikrofon");
+    expect(voiceMessage("speech-permission", "ios")).toContain("Dikte");
     expect(classifySpeechError("not-allowed", false)).toBe("denied");
     expect(classifySpeechError("service-not-allowed", true)).toBe("service");
   });
@@ -92,5 +94,19 @@ describe("konuşma tanıma hataları", () => {
     expect(voiceMessage("denied", "chrome-android")).toContain("İzinler → Mikrofon");
     expect(voiceMessage("denied", "samsung")).toContain("Site izinleri");
     expect(voiceMessage("denied", "ios")).toContain("Safari");
+  });
+});
+
+describe("ana ekrana eklenmiş uygulama (B-26)", () => {
+  it("adres çubuğu olmadığı için izin yolu uygulama bilgisi / Chrome site ayarlarıdır", () => {
+    const m = voiceMessage("denied", "chrome-android", true);
+    expect(m).toContain("Uygulama bilgisi");
+    expect(m).not.toContain("adres çubuğundaki");
+    expect(voiceMessage("denied", "chrome-android", false)).toContain("adres çubuğundaki");
+  });
+  it("her hata mesajı kullanıcının bildirebileceği bir kod taşır", () => {
+    expect(voiceMessage("denied", "samsung")).toContain("MIK-1");
+    expect(voiceMessage("speech-permission", "chrome-android")).toContain("MIK-2");
+    expect(voiceMessage("policy", "chrome-android")).toContain("MIK-4");
   });
 });
