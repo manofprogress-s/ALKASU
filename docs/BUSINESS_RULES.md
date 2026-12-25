@@ -177,7 +177,7 @@
 - **C-03** Çevrimdışıyken veresiye yalnızca son bilinen bakiye limiti karşılıyorsa yapılabilir. Sunucuda limit aşılırsa satış yine kaydedilir ve yöneticiye "çevrimdışı limit aşımı" uyarısı gider (satış geri alınmaz, çünkü mal teslim edilmiştir).
 - **C-04** Kuyruktaki satış 72 saatten eskiyse, gönderim öncesi kullanıcıya uyarı gösterilir.
 - **C-05** Cihazdaki kuyruk, kullanıcı çıkış yapsa bile gönderilene kadar silinmez. Çıkış öncesi "gönderilmemiş N satış var" uyarısı gösterilir.
-- **C-06** (25.12) **Bağlantı değerlendirmesi:** bağlantı türü (Wi-Fi, 4G, 5G) ve `navigator.onLine` hiçbir ekranı veya işlemi engellemez; karar sunucudan yanıt gelip gelmediğine göre verilir. Açılamayan sayfa birkaç kez denenir, bağlantı gelince kendiliğinden açılır. "İnternet yok" (BAG-1), "ALKASU sunucusuna ulaşılamıyor" (BAG-2), "Sunucu hatası" ve oturum/yetki hataları ayrı gösterilir. Satış yine aynı kimlikle kuyruğa alınır; tekrar gönderim ikinci kayıt açmaz (S-02).
+- **C-06** (25.12) **Bağlantı değerlendirmesi:** bağlantı türü (Wi-Fi, 4G, 5G) ve `navigator.onLine` hiçbir ekranı veya işlemi engellemez; karar sunucudan yanıt gelip gelmediğine göre verilir. Açılamayan sayfa birkaç kez denenir, bağlantı gelince kendiliğinden açılır. "İnternet yok" (BAG-1), "ALKASU sunucusuna ulaşılamıyor" (BAG-2), "Sunucu hatası" ve oturum/yetki hataları ayrı gösterilir. BAG-2 ekranındaki "Teknik hata detayları" kopyalanabilir rapor verir; ad, e-posta, jeton ve kayıt kimliği içermez. Satış yine aynı kimlikle kuyruğa alınır; tekrar gönderim ikinci kayıt açmaz (S-02).
 
 ## 15. İçe aktarma
 
