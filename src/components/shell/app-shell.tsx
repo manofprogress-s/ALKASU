@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import {
   Banknote, BarChart3, Boxes, ClipboardList, Factory, Route, FileText, Home, LogOut, Menu, Receipt, Settings, ShoppingCart, Tag, Truck, Users, Wallet, X, TrendingUp, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -21,6 +21,12 @@ const ICONS: Record<string, LucideIcon> = {
 export function AppShell({ role, blocked, name, title, business, children }: { role: Role; blocked?: string[]; name: string; title?: string | null; business: string; children: ReactNode }) {
   const path = usePathname();
   const [menu, setMenu] = useState(false);
+  // C-06: BAG-2 teşhis raporu (public/sw.js) için yalnızca rol ve sürüm; ad, e-posta, jeton yazılmaz
+  useEffect(() => {
+    try {
+      localStorage.setItem("alkasu-teshis", JSON.stringify({ rol: role, surum: process.env.NEXT_PUBLIC_BUILD_ID ?? "dev" }));
+    } catch { /* teşhis isteğe bağlı */ }
+  }, [role]);
   const items = NAV.filter((n) => !n.perm || canAccess(role, blocked, n.perm));
   const mobileItems = items.filter((n) => n.mobile).slice(0, 4);
   const active = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
@@ -32,6 +38,7 @@ export function AppShell({ role, blocked, name, title, business, children }: { r
     await supabaseBrowser().auth.signOut();
     // Paylaşılan cihazda önceki kullanıcının sayfaları çevrimdışı görünmesin
     if ("caches" in window) for (const k of await caches.keys()) await caches.delete(k);
+    try { localStorage.removeItem("alkasu-teshis"); } catch { /* teşhis isteğe bağlı */ }
     window.location.href = "/giris";
   }
 
