@@ -6,6 +6,8 @@ const PAGES = `${VERSION}-pages`;
 const OFFLINE_PAGES = ["/satis", "/"];
 // Supabase adresi (sw-register verir): "telefonda internet yok" ile "yalnızca ALKASU sunucusuna ulaşılamıyor" ayrımı için
 const API = new URL(self.location.href).searchParams.get("api") || "";
+// Aynı uygulamanın diğer adresleri: bir hat birini engellerse BAG-2 ekranı ulaşılabilen adrese geçiş önerir (D-134)
+const HOSTS = ["https://alkasu.vercel.app", "https://alay-ticaret.vercel.app"];
 const RETRY_DELAYS = [600, 1500];
 const RETRY_BUDGET_MS = 10_000;
 
@@ -36,6 +38,7 @@ function connectionPage(hasSales, attempts) {
 <body style="font-family:system-ui;padding:24px;max-width:28rem;margin:auto;color:#0f172a">
 <h1 id="t" style="font-size:22px">Bağlanıyor…</h1>
 <p id="m">Sayfa açılamadı, bağlantı yeniden deneniyor.</p>
+<p id="y" hidden><a id="ya" style="display:inline-block;padding:12px 18px;border-radius:12px;background:#15803d;color:#fff;text-decoration:none">Yedek adresten aç</a><br><small>İlk açılışta yeniden giriş yapmanız gerekir.</small></p>
 <p><button id="b" style="font:inherit;padding:12px 18px;border:0;border-radius:12px;background:#0a6fb8;color:#fff">Tekrar dene</button></p>
 ${hasSales ? '<p><a href="/satis" style="color:#0a6fb8">Satış ekranını çevrimdışı aç</a></p>' : ""}
 <p id="k" style="color:#64748b;font-size:13px"></p>
@@ -43,7 +46,7 @@ ${hasSales ? '<p><a href="/satis" style="color:#0a6fb8">Satış ekranını çevr
 <pre id="r" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f5f9;border-radius:12px;padding:12px;font-size:12px"></pre>
 <button id="c" style="font:inherit;padding:8px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff">Hata raporunu kopyala</button></details>
 <script>
-var API = ${json(API)}, NAV = ${json(attempts || [])}, LIMIT = 15000, wait = 2000, timer = 0, busy = false;
+var API = ${json(API)}, NAV = ${json(attempts || [])}, HOSTS = ${json(HOSTS.filter((h) => h !== self.location.origin))}, LIMIT = 15000, wait = 2000, timer = 0, busy = false;
 function el(id) { return document.getElementById(id); }
 function reach(url, opts) {
   var c = new AbortController(), s = Date.now(), t = setTimeout(function () { c.abort(); }, LIMIT);
@@ -56,7 +59,7 @@ function show(t, m, k) { el("t").textContent = t; el("m").textContent = m; el("k
 // Teşhis raporu: ad, e-posta, çerez, jeton ve kayıt kimliği içermez
 var other = null;
 function line(name, r) { return name + "\\n  HTTP: " + r.status + " | süre: " + r.ms + " ms | zaman aşımı: " + (r.timeout ? "evet" : "hayır") + (r.err ? "\\n  hata: " + r.err : ""); }
-async function report(app, api) {
+async function report(app, api, alts) {
   var info = {}, dev = "", n = navigator, net = n.connection || {};
   try { info = JSON.parse(localStorage.getItem("alkasu-teshis")) || {}; } catch (e) {}
   try { var h = await n.userAgentData.getHighEntropyValues(["platformVersion", "model"]); dev = h.platform + " " + h.platformVersion + " " + h.model; } catch (e) {}
@@ -77,7 +80,7 @@ async function report(app, api) {
     line("Sunucu: " + location.host + "/api/surum", app),
     line("Veritabanı: " + new URL(API).host + "/auth/v1/health", api),
     line("Karşılaştırma: vercel.com", other),
-  ]).join("\\n");
+  ], alts.map(function (r, i) { return line("Yedek: " + new URL(HOSTS[i]).host, r); })).join("\\n");
   el("d").hidden = false;
 }
 async function copy() {
@@ -96,9 +99,13 @@ async function check() {
   if (app.ok) { location.reload(); return; }
   if (API) api = await reach(API + "/auth/v1/health", { mode: "no-cors" });
   if (api && api.ok) {
-    report(app, api);
+    var alts = await Promise.all(HOSTS.map(function (h) { return reach(h + "/api/surum", { mode: "no-cors" }); }));
+    var up = alts.findIndex(function (r) { return r.ok; });
+    if (up >= 0) el("ya").href = HOSTS[up] + location.pathname + location.search;
+    el("y").hidden = up < 0;
+    report(app, api, alts);
     show("ALKASU sunucusuna ulaşılamıyor", "Telefonunuzda internet var, ancak bu hat üzerinden ALKASU sunucusuna bağlanılamıyor. Başka bir ağ deneyin ve kodu yöneticinize iletin.", "BAG-2");
-  } else { el("d").hidden = true; show("İnternet yok", "Wi-Fi veya mobil veri bağlantınızı kontrol edin. Bağlantı gelince sayfa kendiliğinden açılır.", "BAG-1"); }
+  } else { el("d").hidden = el("y").hidden = true; show("İnternet yok", "Wi-Fi veya mobil veri bağlantınızı kontrol edin. Bağlantı gelince sayfa kendiliğinden açılır.", "BAG-1"); }
   busy = false; timer = setTimeout(check, wait); wait = Math.min(wait * 2, 30000);
 }
 function now() { wait = 2000; check(); }
