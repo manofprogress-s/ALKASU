@@ -2,10 +2,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CloudOff, RefreshCw } from "lucide-react";
+import { isReachable, onNetworkChange } from "@/lib/offline/connection";
 import { listQueue, onQueueChange } from "@/lib/offline/queue";
 
 export function OfflineBadge() {
-  const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
+  const [online, setOnline] = useState(true);
   const [pending, setPending] = useState(0);
   const [problems, setProblems] = useState(0);
   useEffect(() => {
@@ -15,14 +16,24 @@ export function OfflineBadge() {
       setProblems(q.filter((x) => x.status === "sorunlu").length);
     };
     void update();
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener("online", on);
-    window.addEventListener("offline", off);
+    let alive = true;
+    let seq = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const check = async () => {
+      const mine = ++seq;
+      clearTimeout(timer);
+      const ok = await isReachable();
+      if (!alive || mine !== seq) return;
+      setOnline(ok);
+      if (!ok) timer = setTimeout(check, 10_000); // bağlantı gelince uyarı kendiliğinden kalkar
+    };
+    if (!navigator.onLine) void check();
+    const unsubNet = onNetworkChange(() => void check());
     const unsub = onQueueChange(() => void update());
     return () => {
-      window.removeEventListener("online", on);
-      window.removeEventListener("offline", off);
+      alive = false;
+      clearTimeout(timer);
+      unsubNet();
       unsub();
     };
   }, []);

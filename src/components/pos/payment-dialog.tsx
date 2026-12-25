@@ -94,7 +94,6 @@ export function PaymentDialog({
     if (validation) return;
     setSaving(true);
     setError(null);
-    const offline = typeof navigator !== "undefined" && !navigator.onLine;
     const payload = buildSalePayload({
       id: saleId,
       customerId: customer?.id ?? null,
@@ -104,7 +103,7 @@ export function PaymentDialog({
       depositFree: Object.fromEntries(totals.deposits.filter((d) => d.free > 0 && d.free <= d.net).map((d) => [d.productId, d.free])),
       payments,
       cashGiven: givenN !== null && cashK > 0 ? givenN : null,
-      offline,
+      offline: false,
       clientCreatedAt: new Date().toISOString(),
       limitOverride: override,
     });
@@ -134,7 +133,7 @@ export function PaymentDialog({
       onCompleted({ ...result, offline: true });
     };
 
-    if (offline) return queue();
+    // C-06: önce her zaman sunucu denenir; ulaşılamazsa aynı kimlikle kuyruğa alınır (S-02: ikinci kez kaydedilmez)
     const { data, error } = await supabaseBrowser().rpc("complete_sale", { p_business: ctx.businessId, p: payload });
     if (error) {
       if (isNetworkError(error)) return queue();

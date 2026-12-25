@@ -20,7 +20,7 @@ export function UpdateCheck() {
         const r = await fetch("/api/surum", { cache: "no-store" });
         if (!r.ok) return;
         const { v } = (await r.json()) as { v?: string };
-        if (v && v !== "dev" && v !== BUILD && !hasUnsaved() && navigator.onLine) location.reload();
+        if (v && v !== "dev" && v !== BUILD && !hasUnsaved()) location.reload();
       } catch { /* çevrimdışı: sonra tekrar */ }
     };
     document.addEventListener("visibilitychange", check);
