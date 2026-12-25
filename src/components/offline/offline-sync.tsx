@@ -1,6 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { onNetworkChange } from "@/lib/offline/connection";
 import { flushQueue } from "@/lib/offline/sync";
 import { useToast } from "@/components/ui/toast";
 
@@ -19,12 +20,11 @@ export function OfflineSync() {
       if (r.problems > 0) toast(`${r.problems} satış sunucuda reddedildi. Satışlar → Bekleyenler'e bakın.`, "danger");
     };
     void run();
-    const onOnline = () => void run();
-    window.addEventListener("online", onOnline);
+    const unsubNet = onNetworkChange(() => void run());
     const t = setInterval(run, 30_000);
     return () => {
       alive = false;
-      window.removeEventListener("online", onOnline);
+      unsubNet();
       clearInterval(t);
     };
   }, [toast, router]);

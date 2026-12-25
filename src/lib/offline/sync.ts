@@ -6,7 +6,7 @@ let running = false;
 
 /** Kuyruktaki satışları sırayla gönderir. Ağ hatasında durur, sunucu reddinde kaydı "sorunlu" işaretler. */
 export async function flushQueue(): Promise<{ sent: number; problems: number }> {
-  if (running || (typeof navigator !== "undefined" && !navigator.onLine)) return { sent: 0, problems: 0 };
+  if (running) return { sent: 0, problems: 0 };
   running = true;
   let sent = 0;
   let problems = 0;
